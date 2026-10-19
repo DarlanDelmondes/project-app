@@ -1,0 +1,4071 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>É / Não É — Study Swipe</title>
+<style>
+:root{
+  --bg:#0b0d12;--panel:#151922;--panel2:#1b202b;--text:#f5f7fb;--muted:#8f98aa;
+  --line:#2a3140;--yes:#29d391;--no:#ff5a67;--accent:#8aa4ff;--shadow:0 28px 80px rgba(0,0,0,.45)
+}
+*{box-sizing:border-box}html,body{height:100%}
+body{
+  margin:0;background:radial-gradient(circle at 50% 0%,rgba(105,128,255,.12),transparent 38%),var(--bg);
+  color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+button,textarea,input{font:inherit}
+.app{width:min(820px,100%);min-height:100%;margin:auto;display:grid;grid-template-rows:auto auto 1fr auto;gap:12px;padding:18px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand b{font-size:18px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);margin-top:2px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.mini{
+  border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,.03);
+  border-radius:12px;padding:9px 11px;cursor:pointer
+}
+.mini:hover{color:var(--text);border-color:#3a4559}
+.progress-wrap{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px}
+.bar{height:8px;background:#202634;border-radius:999px;overflow:hidden}
+.bar>div{height:100%;width:0;background:linear-gradient(90deg,#7994ff,#a181ff);transition:width .25s ease}
+.counter{font-size:13px;color:var(--muted);white-space:nowrap}
+.goal-progress{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;
+  padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025)
+}
+.goal-label{font-size:12px;font-weight:900;letter-spacing:.08em;color:var(--text);white-space:nowrap}
+.goal-track{height:12px;background:#202634;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03)}
+.goal-fill{height:100%;width:0;background:linear-gradient(90deg,#29d391,#8aa4ff,#a181ff);transition:width .3s ease}
+.goal-value{font-size:12px;font-weight:900;color:#dfe6f5;white-space:nowrap;font-variant-numeric:tabular-nums}
+.streak-fire{display:inline-block;margin-left:4px;filter:drop-shadow(0 0 7px rgba(255,132,31,.45))}
+.streak-burst{animation:streakBurst .55s ease}
+@keyframes streakBurst{0%{transform:scale(1)}45%{transform:scale(1.35)}100%{transform:scale(1)}}
+.stage{position:relative;display:flex;align-items:center;justify-content:center;min-height:0;padding:12px 0}
+.card{
+  width:min(650px,94vw);min-height:min(540px,66vh);border-radius:28px;
+  background:radial-gradient(circle at 50% -10%,rgba(128,151,255,.12),transparent 35%),linear-gradient(160deg,var(--panel2),var(--panel));
+  border:1px solid rgba(255,255,255,.075);box-shadow:var(--shadow);padding:28px;
+  display:flex;flex-direction:column;justify-content:space-between;touch-action:none;user-select:none;cursor:grab;
+  transform:translate3d(0,0,0) rotate(0deg);transition:transform .18s ease,opacity .18s ease;will-change:transform,opacity
+}
+.card.dragging{transition:none;cursor:grabbing}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+.statement{font-size:clamp(28px,5vw,46px);font-weight:760;line-height:1.08;letter-spacing:-.035em;margin:auto 0}
+.hint{color:var(--muted);text-align:center;font-size:13px}
+.stamp{position:absolute;top:42px;padding:8px 14px;border:3px solid;border-radius:10px;font-size:24px;font-weight:900;letter-spacing:.08em;opacity:0;pointer-events:none}
+.stamp.no{left:34px;color:var(--no);transform:rotate(-12deg)}.stamp.yes{right:34px;color:var(--yes);transform:rotate(12deg)}
+.feedback{
+  position:absolute;inset:auto 0 20px;margin:auto;width:min(600px,88vw);min-height:115px;background:rgba(9,11,16,.96);
+  border:1px solid var(--line);border-radius:20px;padding:17px 18px;box-shadow:0 22px 60px rgba(0,0,0,.5);
+  opacity:0;transform:translateY(18px);pointer-events:none;transition:.18s ease;z-index:20
+}
+.feedback.show{opacity:1;transform:translateY(0)}.feedback .result{font-weight:850;font-size:18px}
+.feedback .explain{
+  color:#dce3f0;
+  margin-top:14px;
+  line-height:1.65;
+  font-size:clamp(19px,2.4vw,23px);
+  font-weight:650;
+  letter-spacing:.005em;
+  min-height:1.65em;
+}
+
+.feedback .explain.typing::after{
+  content:"▍";
+  display:inline-block;
+  margin-left:2px;
+  color:var(--accent);
+  animation:feedbackCaret .75s steps(1,end) infinite;
+}
+
+@keyframes feedbackCaret{
+  50%{opacity:0}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .feedback .explain.typing::after{
+    animation:none;
+  }
+}
+
+.feedback .pattern{
+  color:var(--accent);
+  margin-top:11px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:13px;
+}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+.choice{height:64px;border-radius:18px;background:#141923;cursor:pointer;border:1px solid var(--line);font-weight:850;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;transition:.1s ease}
+.choice:active{transform:scale(.98)}.choice.no{color:var(--no)}.choice.yes{color:var(--yes)}
+.choice.no:hover{border-color:rgba(255,90,103,.55);background:rgba(255,90,103,.06)}
+.choice.yes:hover{border-color:rgba(41,211,145,.55);background:rgba(41,211,145,.06)}
+.arrow{font-size:25px}.legend{display:flex;justify-content:center;gap:20px;color:var(--muted);font-size:12px;margin-top:10px;flex-wrap:wrap}
+kbd{border:1px solid #3b4355;background:#202633;color:#d8deea;padding:1px 6px;border-radius:6px;font-size:11px}
+
+.overlay{position:fixed;inset:0;background:rgba(4,6,10,.82);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+.overlay.show{display:flex}
+.modal{width:min(860px,100%);max-height:92vh;overflow:auto;background:#121722;border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:24px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:16px}
+.modal h2{margin:0;font-size:24px}.modal p{color:var(--muted);line-height:1.5}
+.close{background:none;border:0;color:var(--muted);font-size:28px;cursor:pointer}
+.field-title{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:18px 0 8px}
+textarea{
+  width:100%;min-height:190px;background:#0d1119;color:#e8ecf4;border:1px solid var(--line);border-radius:14px;
+  padding:14px;resize:vertical;line-height:1.4;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px
+}
+.promptbox{min-height:320px}
+
+.language-picker{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  padding:6px;
+  background:#0d1119;
+  border:1px solid var(--line);
+  border-radius:16px;
+  margin-bottom:8px;
+}
+
+.lang-btn{
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--muted);
+  border-radius:11px;
+  padding:12px 16px;
+  cursor:pointer;
+  font-weight:850;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  transition:.15s ease;
+}
+
+.lang-btn:hover{
+  color:var(--text);
+  background:rgba(255,255,255,.04);
+}
+
+.lang-btn.active{
+  background:#202738;
+  border-color:#3c4861;
+  color:var(--text);
+  box-shadow:0 5px 16px rgba(0,0,0,.18);
+}
+
+.lang-flag{
+  font-size:22px;
+  line-height:1;
+}
+
+.lang-code{
+  font-size:13px;
+  letter-spacing:.06em;
+}
+
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.primary,.secondary,.danger{
+  border-radius:12px;padding:11px 14px;cursor:pointer;font-weight:800;border:1px solid var(--line)
+}
+.primary{background:var(--text);color:#0b0d12;border-color:transparent}
+.secondary{background:#1a2030;color:#dbe3f4}.danger{background:rgba(255,90,103,.08);color:var(--no);border-color:rgba(255,90,103,.28)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.summary{width:min(700px,94vw);background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:28px;padding:30px;box-shadow:var(--shadow);text-align:center}
+.summary h1{font-size:40px;margin:0 0 8px}.summary p{color:var(--muted);margin:6px 0}.score-big{font-size:68px;font-weight:900;letter-spacing:-.05em;margin:16px 0 6px}
+.summary-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+.reportarea{text-align:left;margin-top:22px}.reportarea textarea{min-height:320px}
+.empty{width:min(650px,94vw);text-align:center;border:1px dashed #354055;border-radius:24px;padding:50px 30px;background:rgba(255,255,255,.02)}
+.empty h2{margin-top:0}.empty p{color:var(--muted)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(30px);opacity:0;background:#eef2fb;color:#111722;padding:10px 14px;border-radius:12px;font-weight:800;z-index:80;transition:.2s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:600px){.app{padding:12px}.card{padding:22px;min-height:64vh}.statement{font-size:34px}.controls{gap:10px}.mini{font-size:12px}.modal{padding:18px}}
+
+
+/* Feedback legível, selecionável e copiável */
+.feedback.show{
+  pointer-events:auto;
+}
+
+.feedback{
+  max-height:min(72vh,620px);
+  overflow:auto;
+}
+
+.feedback,
+.feedback *{
+  user-select:text;
+  -webkit-user-select:text;
+}
+
+.feedback .wrong-question{
+  display:none;
+  margin-top:12px;
+  padding:12px 14px;
+  border:1px solid rgba(255,90,103,.35);
+  border-radius:13px;
+  background:rgba(255,90,103,.08);
+  color:#ffd7db;
+  line-height:1.45;
+  font-weight:750;
+}
+
+.feedback .wrong-question.show{
+  display:block;
+}
+
+.feedback-actions{
+  display:flex;
+  justify-content:flex-end;
+  margin-top:12px;
+}
+
+.feedback-copy{
+  border:1px solid #3a4559;
+  background:#1a2030;
+  color:#dbe3f4;
+  border-radius:10px;
+  padding:8px 11px;
+  cursor:pointer;
+  font-size:12px;
+  font-weight:850;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+.feedback-copy:hover{
+  border-color:#65728d;
+  color:#fff;
+}
+
+.error-timer{
+  display:none;
+  margin-top:16px;
+}
+
+.error-timer.show{
+  display:block;
+}
+
+.error-timer-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:8px;
+  color:var(--no);
+  font-size:12px;
+  font-weight:900;
+  letter-spacing:.06em;
+}
+
+.error-timer-track{
+  width:100%;
+  height:8px;
+  background:#252b38;
+  border-radius:999px;
+  overflow:hidden;
+}
+
+.error-timer-fill{
+  width:100%;
+  height:100%;
+  background:var(--no);
+  border-radius:999px;
+  transition:width .1s linear;
+}
+
+.error-timer.ready .error-timer-head{
+  color:var(--yes);
+}
+
+.error-timer.ready .error-timer-fill{
+  background:var(--yes);
+}
+
+
+/* ==========================================================
+   START SCREEN
+   ========================================================== */
+
+.start-screen{
+  position:fixed;
+  inset:0;
+  z-index:100;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+
+  background:
+    radial-gradient(
+      circle at 50% 15%,
+      rgba(121,148,255,.20),
+      transparent 38%
+    ),
+    rgba(7,9,14,.97);
+
+  backdrop-filter:blur(18px);
+}
+
+.start-screen.show{
+  display:flex;
+}
+
+.start-screen-card{
+  width:min(760px,94vw);
+  min-height:430px;
+
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:32px;
+
+  background:
+    radial-gradient(
+      circle at 50% -15%,
+      rgba(138,164,255,.18),
+      transparent 42%
+    ),
+    linear-gradient(
+      160deg,
+      var(--panel2),
+      var(--panel)
+    );
+
+  box-shadow:var(--shadow);
+
+  padding:52px 40px;
+
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+
+  text-align:center;
+}
+
+.start-kicker{
+  color:var(--accent);
+  font-size:12px;
+  font-weight:900;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  margin-bottom:22px;
+}
+
+.start-title{
+  margin:0;
+
+  max-width:680px;
+
+  font-size:clamp(38px,7vw,72px);
+  line-height:1.02;
+  letter-spacing:-.05em;
+  font-weight:900;
+
+  overflow-wrap:anywhere;
+}
+
+.start-count{
+  margin-top:24px;
+
+  color:var(--muted);
+
+  font-size:15px;
+  font-weight:750;
+}
+
+.start-nvn{
+  margin-top:15px;
+
+  color:#dce3f0;
+
+  font-family:
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+
+  font-size:14px;
+  font-weight:900;
+  letter-spacing:.08em;
+}
+
+.start-goal{
+  margin-top:10px;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:750;
+}
+
+.start-btn{
+  margin-top:38px;
+
+  min-width:220px;
+
+  border:0;
+  border-radius:16px;
+
+  background:var(--text);
+  color:#0b0d12;
+
+  padding:15px 26px;
+
+  cursor:pointer;
+
+  font-size:15px;
+  font-weight:900;
+  letter-spacing:.07em;
+
+  transition:
+    transform .12s ease,
+    opacity .12s ease;
+}
+
+.start-btn:hover{
+  transform:translateY(-2px);
+}
+
+.start-btn:active{
+  transform:scale(.98);
+}
+
+.start-key{
+  margin-top:15px;
+
+  color:var(--muted);
+
+  font-size:11px;
+  font-weight:650;
+}
+
+@media(max-width:600px){
+
+  .start-screen-card{
+    min-height:390px;
+    padding:38px 22px;
+  }
+
+  .start-title{
+    font-size:clamp(34px,11vw,54px);
+  }
+}
+
+
+/* ==========================================================
+   FIRE BURST + HOT STREAK BORDER
+   ========================================================== */
+
+.streak-burst{
+  position:fixed;
+  inset:0;
+  z-index:9999;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  pointer-events:none;
+  opacity:0;
+}
+
+.streak-burst.show{
+  animation:streakBurstFade 1.25s ease forwards;
+}
+
+.streak-burst-inner{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  transform:scale(.45);
+  filter:
+    drop-shadow(0 0 14px rgba(255,132,0,.55))
+    drop-shadow(0 0 40px rgba(255,94,0,.30));
+}
+
+.streak-burst.show .streak-burst-inner{
+  animation:streakBurstPop 1.25s cubic-bezier(.18,.89,.32,1.2) forwards;
+}
+
+.streak-burst-emoji{
+  font-size:min(24vw,180px);
+  line-height:1;
+  letter-spacing:.02em;
+  text-shadow:
+    0 0 20px rgba(255,172,74,.8),
+    0 0 38px rgba(255,120,24,.45);
+}
+
+.streak-burst-text{
+  margin-top:10px;
+  padding:10px 18px;
+  border-radius:18px;
+  font-weight:900;
+  letter-spacing:.12em;
+  font-size:clamp(22px,4vw,38px);
+  color:#fff4df;
+  background:linear-gradient(
+    180deg,
+    rgba(255,176,71,.24),
+    rgba(255,102,0,.18)
+  );
+  border:1px solid rgba(255,180,102,.35);
+  box-shadow:
+    0 0 24px rgba(255,122,0,.22),
+    inset 0 0 20px rgba(255,190,120,.08);
+}
+
+@keyframes streakBurstFade{
+  0%{opacity:0}
+  10%{opacity:1}
+  78%{opacity:1}
+  100%{opacity:0}
+}
+
+@keyframes streakBurstPop{
+  0%{
+    transform:scale(.45) translateY(18px);
+  }
+  15%{
+    transform:scale(1.12) translateY(0);
+  }
+  28%{
+    transform:scale(1.0) translateY(0);
+  }
+  80%{
+    transform:scale(1.0) translateY(0);
+  }
+  100%{
+    transform:scale(.92) translateY(-6px);
+  }
+}
+
+/* Borda e glow persistentes enquanto o streak >= 5 */
+.card.hot-streak{
+  border-color:rgba(255,153,0,.95) !important;
+  box-shadow:
+    0 0 0 1px rgba(255,161,44,.35),
+    0 0 24px rgba(255,132,0,.28),
+    0 0 54px rgba(255,102,0,.18),
+    var(--shadow);
+  animation:hotBorderPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes hotBorderPulse{
+  0%,100%{
+    box-shadow:
+      0 0 0 1px rgba(255,161,44,.35),
+      0 0 22px rgba(255,132,0,.24),
+      0 0 48px rgba(255,102,0,.14),
+      var(--shadow);
+  }
+  50%{
+    box-shadow:
+      0 0 0 1px rgba(255,173,56,.55),
+      0 0 34px rgba(255,140,0,.34),
+      0 0 70px rgba(255,110,0,.22),
+      var(--shadow);
+  }
+}
+
+/* Opcional: deixa o label do streak com cor quente */
+#streak.hot-streak,
+.streak.hot-streak{
+  color:#ffb14a !important;
+  text-shadow:0 0 16px rgba(255,140,0,.28);
+}
+
+
+/* ==========================================================
+   STREAK ENERGY MILESTONE
+   ========================================================== */
+
+.streak-energy{
+  position:fixed;
+  inset:0;
+  z-index:99999;
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  pointer-events:none;
+
+  opacity:0;
+  visibility:hidden;
+}
+
+.streak-energy.show{
+  visibility:visible;
+  animation:streakEnergyFade 1.45s ease forwards;
+}
+
+.streak-energy-ring{
+  position:absolute;
+
+  width:120px;
+  height:120px;
+
+  border-radius:50%;
+  border:5px solid rgba(255,145,0,.95);
+
+  box-shadow:
+    0 0 30px rgba(255,145,0,.75),
+    0 0 80px rgba(255,100,0,.45);
+
+  animation:streakEnergyRing 1.25s ease-out forwards;
+}
+
+.streak-energy-ring.ring2{
+  animation-delay:.12s;
+}
+
+.streak-energy-box{
+  position:relative;
+  z-index:2;
+
+  min-width:280px;
+
+  padding:34px 44px;
+
+  text-align:center;
+
+  border-radius:30px;
+
+  background:
+    radial-gradient(
+      circle at 50% 45%,
+      rgba(255,160,40,.26),
+      rgba(255,90,0,.10) 48%,
+      rgba(10,12,18,.96) 80%
+    );
+
+  border:2px solid rgba(255,155,35,.90);
+
+  box-shadow:
+    0 0 34px rgba(255,130,0,.45),
+    0 0 95px rgba(255,90,0,.22);
+
+  animation:
+    streakEnergyPop
+    1.20s
+    cubic-bezier(.18,.88,.28,1.18)
+    forwards;
+}
+
+.streak-energy-number{
+  font-size:clamp(68px,12vw,120px);
+  line-height:.9;
+
+  font-weight:950;
+
+  color:#fff3dc;
+
+  text-shadow:
+    0 0 14px rgba(255,195,110,.85),
+    0 0 40px rgba(255,125,0,.50);
+}
+
+.streak-energy-label{
+  margin-top:14px;
+
+  font-size:clamp(18px,3vw,28px);
+
+  font-weight:950;
+
+  letter-spacing:.22em;
+
+  color:#ffad3d;
+}
+
+@keyframes streakEnergyFade{
+  0%{opacity:0}
+  10%{opacity:1}
+  72%{opacity:1}
+  100%{opacity:0}
+}
+
+@keyframes streakEnergyRing{
+  0%{
+    transform:scale(.25);
+    opacity:1;
+  }
+
+  100%{
+    transform:scale(7);
+    opacity:0;
+  }
+}
+
+@keyframes streakEnergyPop{
+  0%{
+    transform:scale(.45);
+    filter:blur(4px);
+  }
+
+  18%{
+    transform:scale(1.12);
+    filter:blur(0);
+  }
+
+  32%{
+    transform:scale(1);
+  }
+
+  80%{
+    transform:scale(1);
+  }
+
+  100%{
+    transform:scale(.9);
+  }
+}
+
+
+/* ==========================================================
+   BORDA LARANJA DE STREAK
+   ========================================================== */
+
+.card.hot-streak{
+  border-color:rgba(255,145,0,.95) !important;
+
+  box-shadow:
+    0 0 0 1px rgba(255,165,50,.32),
+    0 0 28px rgba(255,136,0,.34),
+    0 0 70px rgba(255,95,0,.20),
+    var(--shadow);
+
+  animation:
+    hotStreakPulse
+    1.8s
+    ease-in-out
+    infinite;
+}
+
+@keyframes hotStreakPulse{
+  0%,100%{
+    box-shadow:
+      0 0 0 1px rgba(255,165,50,.30),
+      0 0 22px rgba(255,136,0,.25),
+      0 0 50px rgba(255,95,0,.14),
+      var(--shadow);
+  }
+
+  50%{
+    box-shadow:
+      0 0 0 2px rgba(255,175,70,.45),
+      0 0 38px rgba(255,140,0,.40),
+      0 0 85px rgba(255,95,0,.24),
+      var(--shadow);
+  }
+}
+
+#streak.hot-streak{
+  color:#ffad3d !important;
+
+  text-shadow:
+    0 0 14px
+    rgba(255,130,0,.35);
+}
+
+
+/* ==========================================================
+   RESOURCE KNOWLEDGE RANKINGS
+   ========================================================== */
+
+.knowledge-panel{
+  width:300px;
+
+  background:
+    linear-gradient(
+      160deg,
+      rgba(27,32,43,.97),
+      rgba(16,20,29,.97)
+    );
+
+  border:1px solid var(--line);
+  border-radius:22px;
+
+  box-shadow:
+    0 20px 60px rgba(0,0,0,.30);
+
+  padding:16px;
+
+  overflow:auto;
+}
+
+.knowledge-panel-header{
+  margin-bottom:14px;
+}
+
+.knowledge-panel-title{
+  font-size:14px;
+  font-weight:950;
+  letter-spacing:.08em;
+}
+
+.knowledge-panel-subtitle{
+  margin-top:5px;
+
+  color:var(--muted);
+
+  font-size:11px;
+  line-height:1.4;
+}
+
+.knowledge-section + .knowledge-section{
+  margin-top:22px;
+}
+
+.knowledge-section-title{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+
+  margin-bottom:9px;
+
+  font-size:11px;
+  font-weight:950;
+
+  letter-spacing:.10em;
+
+  color:#dfe6f5;
+}
+
+.knowledge-list{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+
+.knowledge-empty{
+  padding:14px;
+
+  border:1px dashed #354055;
+  border-radius:12px;
+
+  color:var(--muted);
+
+  font-size:11px;
+  line-height:1.45;
+}
+
+.knowledge-item{
+  display:grid;
+
+  grid-template-columns:
+    24px
+    minmax(0,1fr)
+    auto;
+
+  grid-template-areas:
+    "rank name score"
+    "rank bar meta";
+
+  column-gap:8px;
+  row-gap:5px;
+
+  align-items:center;
+
+  padding:9px 10px;
+
+  border:1px solid rgba(255,255,255,.055);
+  border-radius:12px;
+
+  background:rgba(255,255,255,.025);
+}
+
+.knowledge-rank{
+  grid-area:rank;
+
+  color:var(--muted);
+
+  font-size:11px;
+  font-weight:900;
+
+  text-align:center;
+}
+
+.knowledge-name{
+  grid-area:name;
+
+  overflow:hidden;
+
+  color:#edf1f8;
+
+  font-size:12px;
+  font-weight:850;
+
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+
+.knowledge-score{
+  grid-area:score;
+
+  font-size:12px;
+  font-weight:950;
+
+  font-variant-numeric:tabular-nums;
+}
+
+.knowledge-bar{
+  grid-area:bar;
+
+  height:5px;
+
+  background:#242a37;
+
+  border-radius:999px;
+
+  overflow:hidden;
+}
+
+.knowledge-bar > div{
+  height:100%;
+
+  border-radius:999px;
+
+  transition:width .25s ease;
+}
+
+.knowledge-best
+.knowledge-bar > div{
+  background:var(--yes);
+}
+
+.knowledge-weak
+.knowledge-bar > div{
+  background:var(--no);
+}
+
+.knowledge-best
+.knowledge-score{
+  color:var(--yes);
+}
+
+.knowledge-weak
+.knowledge-score{
+  color:#ff8a94;
+}
+
+.knowledge-meta{
+  grid-area:meta;
+
+  color:var(--muted);
+
+  font-size:9px;
+
+  white-space:nowrap;
+}
+
+.knowledge-scale{
+  margin-top:13px;
+
+  padding-top:11px;
+
+  border-top:1px solid var(--line);
+
+  color:var(--muted);
+
+  font-size:10px;
+  line-height:1.5;
+}
+
+
+/* Desktop / MacBook: painel fica na direita */
+@media(min-width:1180px){
+
+  body{
+    padding-right:330px;
+  }
+
+  .knowledge-panel{
+    position:fixed;
+
+    top:18px;
+    right:18px;
+    bottom:18px;
+
+    z-index:25;
+  }
+}
+
+
+/* Tela menor: ranking vai para baixo */
+@media(max-width:1179px){
+
+  .knowledge-panel{
+    position:relative;
+
+    width:min(
+      820px,
+      calc(100% - 24px)
+    );
+
+    margin:
+      0 auto 24px;
+  }
+}
+
+
+/* ==========================================================
+   KNOWLEDGE EXPORT
+   ========================================================== */
+
+.knowledge-export-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:7px;
+  margin-top:13px;
+}
+
+.knowledge-export-btn{
+  border:1px solid #3a4559;
+  border-radius:10px;
+
+  padding:9px 8px;
+
+  background:#1a2030;
+  color:#dbe3f4;
+
+  cursor:pointer;
+
+  font-size:10px;
+  font-weight:900;
+  letter-spacing:.04em;
+
+  transition:.15s ease;
+}
+
+.knowledge-export-btn:hover{
+  border-color:#65728d;
+  color:#fff;
+
+  transform:translateY(-1px);
+}
+
+.knowledge-export-btn.primary-export{
+  background:#eef2fb;
+  color:#111722;
+  border-color:transparent;
+}
+
+
+/* ==========================================================
+   AWS DOCUMENTATION REFERENCE
+   ========================================================== */
+
+.card-reference-row{
+  display:flex;
+  justify-content:flex-end;
+  align-items:center;
+  margin-top:8px;
+  margin-bottom:4px;
+  min-height:28px;
+}
+
+.aws-reference-link{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+
+  padding:6px 10px;
+
+  border:1px solid rgba(120,140,175,.32);
+  border-radius:9px;
+
+  background:rgba(20,26,38,.72);
+
+  color:#aebbd3;
+  text-decoration:none;
+
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.035em;
+
+  cursor:pointer;
+
+  transition:
+    border-color .15s ease,
+    color .15s ease,
+    background .15s ease,
+    transform .15s ease;
+}
+
+.aws-reference-link:hover{
+  color:#ffffff;
+  border-color:rgba(160,180,220,.75);
+  background:rgba(35,45,65,.92);
+  transform:translateY(-1px);
+}
+
+.aws-reference-link:active{
+  transform:translateY(0);
+}
+
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <b id="brandTitle">REDSHIFT — É / NÃO É</b>
+    <small>Reconheça o padrão. Não decore a frase.</small>
+  </div>
+  <div class="top-actions">
+    <button class="mini" id="importBtn">IMPORT</button>
+    <button class="mini" id="cleanBtn">CLEAN QUESTIONS</button>
+    <button class="mini" id="shuffleBtn" title="Embaralhar">↻</button>
+    <button class="mini" id="resetBtn">RESET</button>
+  </div>
+</header>
+
+<div class="goal-progress" aria-label="Meta de 2500 acertos noun-verb-noun">
+  <div class="goal-label">META NVN</div>
+  <div class="goal-track"><div class="goal-fill" id="goalProgressBar"></div></div>
+  <div class="goal-value" id="goalProgressText">0 / 2500 · 0.0%</div>
+</div>
+
+<div class="progress-wrap">
+  <div class="bar"><div id="progressBar"></div></div>
+  <div class="counter" id="counter">1 / 50</div>
+</div>
+
+<main class="stage" id="stage">
+  <section class="card" id="card">
+    <div class="meta"><span id="topic">Fundamentos</span><span id="streak">STREAK 0</span></div>
+
+<div class="card-reference-row" id="cardReferenceRow">
+  <a
+    id="awsReferenceLink"
+    class="aws-reference-link"
+    href="https://docs.aws.amazon.com/"
+    target="_blank"
+    rel="noopener noreferrer"
+  >
+    AWS DOCS ↗
+  </a>
+</div>
+
+    <div class="statement" id="statement"></div>
+    <div class="hint">← NÃO É &nbsp;&nbsp;&nbsp; | &nbsp;&nbsp;&nbsp; É →</div>
+    <div class="stamp no" id="stampNo">NÃO É</div>
+    <div class="stamp yes" id="stampYes">É</div>
+  </section>
+  <div class="feedback" id="feedback">
+    <div class="result" id="feedbackResult"></div>
+    <div class="wrong-question" id="feedbackQuestion"></div>
+    <div class="explain" id="feedbackExplain"></div>
+    <div class="pattern" id="feedbackPattern"></div>
+      <div class="error-timer" id="errorTimer">
+        <div class="error-timer-head">
+          <span id="errorTimerMessage">LEIA A EXPLICAÇÃO</span>
+          <span id="errorTimerLabel">20.0s</span>
+        </div>
+
+        <div class="error-timer-track">
+          <div
+            class="error-timer-fill"
+            id="errorTimerFill"
+          ></div>
+        </div>
+      <div class="feedback-actions">
+        <button
+          type="button"
+          class="feedback-copy"
+          id="copyFeedbackBtn"
+        >
+          COPIAR TEXTO
+        </button>
+      </div>
+      </div>
+  </div>
+</main>
+
+<footer id="footer">
+  <div class="controls">
+    <button class="choice no" id="noBtn"><span class="arrow">←</span> NÃO É</button>
+    <button class="choice yes" id="yesBtn">É <span class="arrow">→</span></button>
+  </div>
+  <div class="legend"><span><kbd>←</kbd> falso</span><span><kbd>→</kbd> verdadeiro</span><span>arraste o card</span></div>
+</footer>
+</div>
+
+
+
+<aside
+  class="knowledge-panel"
+  id="knowledgePanel"
+  aria-label="Ranking de conhecimento por resource"
+>
+
+  <div class="knowledge-panel-header">
+
+    <div class="knowledge-panel-title">
+      AWS OBJECT KNOWLEDGE
+    </div>
+
+    <div class="knowledge-panel-subtitle">
+      Ranking acumulado dos resources respondidos.
+    </div>
+
+
+    <div class="knowledge-export-actions">
+
+      <button
+        type="button"
+        class="knowledge-export-btn primary-export"
+        id="copyKnowledgeBtn"
+      >
+        COPIAR RANKING
+      </button>
+
+      <button
+        type="button"
+        class="knowledge-export-btn"
+        id="downloadKnowledgeBtn"
+      >
+        BAIXAR JSON
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <section class="knowledge-section">
+
+    <div class="knowledge-section-title">
+      <span>MAIS DOMINADOS</span>
+      <span>TOP 10</span>
+    </div>
+
+    <div
+      class="knowledge-list"
+      id="knowledgeBest"
+    ></div>
+
+  </section>
+
+
+  <section class="knowledge-section">
+
+    <div class="knowledge-section-title">
+      <span>MENOS DOMINADOS</span>
+      <span>BOTTOM 10</span>
+    </div>
+
+    <div
+      class="knowledge-list"
+      id="knowledgeWeak"
+    ></div>
+
+  </section>
+
+
+  <div class="knowledge-scale">
+    Força: 1.00 → 5.00<br>
+    Acerto: +0.15<br>
+    Erro: −0.35
+  </div>
+
+</aside>
+
+
+<div
+  class="start-screen"
+  id="startScreen"
+  aria-hidden="true"
+>
+  <div class="start-screen-card">
+
+    <div class="start-kicker">
+      STUDY SESSION
+    </div>
+
+    <h1
+      class="start-title"
+      id="startTitle"
+    >
+      ESTUDO
+    </h1>
+
+    <div
+      class="start-count"
+      id="startQuestionCount"
+    >
+      0 questões
+    </div>
+
+    <div class="start-nvn">
+      NOUN → VERB → NOUN
+    </div>
+
+    <div
+      class="start-goal"
+      id="startGoal"
+    >
+      META: 0 / 2500
+    </div>
+
+    <button
+      type="button"
+      class="start-btn"
+      id="startBtn"
+    >
+      COMEÇAR
+    </button>
+
+    <div class="start-key">
+      ENTER ou ESPAÇO
+    </div>
+
+  </div>
+</div>
+
+<div class="overlay" id="importModal">
+  <div class="modal">
+    <div class="modal-head"><h2>Importar perguntas</h2><button class="close" data-close="importModal">×</button></div>
+    <p>Copie o prompt abaixo, peça ao ChatGPT para gerar o banco do tema desejado e cole o JSON retornado no campo de importação.</p>
+
+    <div class="field-title">Tema</div>
+    <input
+      id="promptTopic"
+      type="text"
+      placeholder="Ex.: ALB Fail-Open, CloudFront, Redshift..."
+      autocomplete="off"
+      style="
+        width:100%;
+        background:#0d1119;
+        color:#e8ecf4;
+        border:1px solid var(--line);
+        border-radius:14px;
+        padding:14px;
+        outline:none;
+      "
+    />
+
+    <div class="field-title">Idioma do conteúdo</div>
+
+    <div class="language-picker">
+      <button
+        type="button"
+        class="lang-btn active"
+        id="langPt"
+        data-lang="pt-BR"
+      >
+        <span class="lang-flag">🇧🇷</span>
+        <span class="lang-code">PT-BR</span>
+      </button>
+
+      <button
+        type="button"
+        class="lang-btn"
+        id="langEn"
+        data-lang="en-US"
+      >
+        <span class="lang-flag">🇺🇸</span>
+        <span class="lang-code">EN-US</span>
+      </button>
+    </div>
+
+    <div class="field-title">Prompt copiável</div>
+    <textarea id="promptText" class="promptbox" readonly></textarea>
+    <div class="row"><button class="secondary" id="copyPromptBtn">COPIAR PROMPT</button></div>
+
+    <div class="field-title">Cole o JSON gerado</div>
+    <textarea id="importText" placeholder='{"title":"Amazon S3","questions":[{"t":"S3 stores objects.","a":true,"topic":"S3","e":"...","p":"S3 → objects","resources":[{"name":"Amazon S3","strength":3}]}]}'></textarea>
+    <div class="row">
+      <button class="primary" id="doImportBtn">IMPORTAR</button>
+      <button class="secondary" id="loadExampleBtn">EXEMPLO</button>
+    </div>
+    <div class="note">Aceita um objeto com <b>title</b> + <b>questions</b>, ou diretamente um array de perguntas.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copiado</div>
+
+<script>
+const DEFAULT_TITLE = "Redshift";
+const DEFAULT_QUESTIONS = [
+{t:"Amazon Redshift é um data warehouse analítico totalmente gerenciado.",a:true,topic:"Fundamentos",e:"Redshift é um serviço de data warehouse gerenciado, voltado a analytics em escala.",p:"Redshift = OLAP / analytics"},
+{t:"Amazon Redshift é primariamente um banco OLTP para milhões de transações pequenas por segundo.",a:false,topic:"Fundamentos",e:"O foco do Redshift é OLAP e analytics; workloads OLTP normalmente usam bancos operacionais.",p:"Redshift ≠ OLTP primário"},
+{t:"Redshift usa armazenamento colunar para suas tabelas internas.",a:true,topic:"Arquitetura",e:"O armazenamento colunar favorece scans analíticos e compressão de dados.",p:"colunas → scans analíticos"},
+{t:"Redshift foi desenhado para armazenar cada linha inteira como unidade principal de leitura analítica.",a:false,topic:"Arquitetura",e:"Seu desenho principal é colunar, não row-store tradicional.",p:"Redshift ≠ row-store clássico"},
+{t:"A arquitetura do Redshift explora processamento massivamente paralelo, MPP.",a:true,topic:"Arquitetura",e:"O trabalho pode ser dividido entre recursos de computação para processar dados em paralelo.",p:"MPP = trabalho dividido"},
+{t:"Em um cluster provisionado, o leader node coordena a execução de consultas.",a:true,topic:"Arquitetura",e:"O leader node recebe SQL, cria planos e coordena o trabalho executado nos recursos de compute.",p:"leader → coordena"},
+{t:"No Redshift Serverless você precisa escolher e administrar manualmente um número fixo de compute nodes.",a:false,topic:"Serverless",e:"Serverless abstrai clusters e nodes e provisiona/escala a capacidade subjacente.",p:"Serverless ≠ nodes fixos"},
+{t:"No Redshift Serverless, namespace representa principalmente dados e objetos de banco.",a:true,topic:"Serverless",e:"Namespace agrupa objetos, usuários e propriedades ligadas ao armazenamento.",p:"namespace = dados/objetos"},
+{t:"No Redshift Serverless, workgroup representa principalmente recursos de compute e configurações de rede.",a:true,topic:"Serverless",e:"Workgroup agrupa compute, RPUs e configurações como subnets e security groups.",p:"workgroup = compute"},
+{t:"RPU é uma unidade de capacidade usada pelo Redshift Serverless.",a:true,topic:"Serverless",e:"Redshift Processing Units representam capacidade computacional no modelo Serverless.",p:"RPU = capacidade"},
+{t:"Redshift Serverless possui o mesmo conceito explícito de cluster e node do modo provisionado.",a:false,topic:"Serverless",e:"Serverless não expõe cluster/node da mesma forma que o provisionado.",p:"Serverless ≠ cluster/node"},
+{t:"O comando COPY é recomendado para carregar grandes volumes de dados no Redshift.",a:true,topic:"Carga",e:"COPY usa a arquitetura paralela do Redshift e é recomendado para cargas em volume.",p:"COPY = carga paralela"},
+{t:"Para grandes cargas, milhares de INSERTs individuais são normalmente preferíveis ao COPY.",a:false,topic:"Carga",e:"INSERTs individuais podem ser lentos; COPY é a opção típica para grandes volumes.",p:"bulk → COPY"},
+{t:"COPY pode carregar dados a partir do Amazon S3.",a:true,topic:"Carga",e:"S3 é uma das fontes clássicas suportadas pelo COPY.",p:"S3 → COPY → Redshift"},
+{t:"COPY sobrescreve automaticamente toda a tabela de destino antes de carregar.",a:false,topic:"Carga",e:"COPY adiciona as linhas de entrada; não executa TRUNCATE implicitamente.",p:"COPY = append"},
+{t:"Redshift Spectrum permite consultar dados no Amazon S3 sem primeiro carregá-los em tabelas internas.",a:true,topic:"Spectrum",e:"Spectrum permite consultar dados externos no S3.",p:"Redshift → consulta → S3"},
+{t:"Uma tabela externa do Redshift Spectrum é um destino válido para COPY.",a:false,topic:"Spectrum",e:"COPY não grava em tabela externa do Spectrum.",p:"Spectrum external ≠ COPY target"},
+{t:"DISTSTYLE KEY distribui linhas com base nos valores de uma coluna escolhida.",a:true,topic:"Distribuição",e:"Linhas com o mesmo valor de DISTKEY podem ser colocalizadas.",p:"KEY = valor decide localização"},
+{t:"DISTSTYLE EVEN distribui linhas aproximadamente de forma uniforme, sem usar o valor de uma coluna específica.",a:true,topic:"Distribuição",e:"EVEN espalha as linhas de forma aproximadamente uniforme.",p:"EVEN = distribuição uniforme"},
+{t:"DISTSTYLE ALL mantém uma cópia completa da tabela em cada compute node do cluster.",a:true,topic:"Distribuição",e:"ALL replica a tabela para favorecer certos joins.",p:"ALL = replicação"},
+{t:"DISTSTYLE ALL é ideal para qualquer tabela fato gigantesca porque reduz o armazenamento consumido.",a:false,topic:"Distribuição",e:"ALL aumenta cópias e custo de armazenamento.",p:"ALL → mais cópias"},
+{t:"DISTSTYLE AUTO permite que o Redshift escolha e ajuste a estratégia de distribuição.",a:true,topic:"Distribuição",e:"AUTO permite decisões automáticas de distribuição.",p:"AUTO = Redshift decide"},
+{t:"Uma boa DISTKEY pode reduzir movimentação de dados durante joins.",a:true,topic:"Distribuição",e:"Colocalizar dados pode reduzir redistribuição durante joins.",p:"colocalização → menos movimento"},
+{t:"SORTKEY e DISTKEY representam exatamente o mesmo mecanismo.",a:false,topic:"Modelagem",e:"DISTKEY trata distribuição; SORTKEY trata organização física para acesso eficiente.",p:"DIST ≠ SORT"},
+{t:"Sort keys podem ajudar o Redshift a evitar ler blocos irrelevantes.",a:true,topic:"Modelagem",e:"A ordenação ajuda o mecanismo a pular blocos que não atendem aos filtros.",p:"SORT → menos scan"},
+{t:"Uma compound sort key dá maior importância às colunas iniciais da chave.",a:true,topic:"Modelagem",e:"Consultas que filtram pelo prefixo das colunas se beneficiam especialmente.",p:"COMPOUND = ordem importa"},
+{t:"Uma interleaved sort key dá peso igual às colunas participantes.",a:true,topic:"Modelagem",e:"Interleaved foi criada para filtros seletivos em diferentes colunas.",p:"INTERLEAVED = peso distribuído"},
+{t:"Colunas monotonicamente crescentes são sempre a melhor escolha para interleaved sort key.",a:false,topic:"Modelagem",e:"Esse padrão pode ser desfavorável para interleaved sort keys.",p:"interleaved ≠ monotônico"},
+{t:"Redshift pode aplicar otimização automática a sort e distribution keys.",a:true,topic:"Otimização",e:"Automatic Table Optimization pode ajustar escolhas físicas automaticamente.",p:"AUTO → autotuning"},
+{t:"ANALYZE atualiza estatísticas usadas pelo query planner.",a:true,topic:"Otimização",e:"As estatísticas ajudam o otimizador a escolher planos melhores.",p:"ANALYZE → estatísticas"},
+{t:"Redshift nunca executa ANALYZE automaticamente.",a:false,topic:"Otimização",e:"Há análise automática em cenários suportados.",p:"ANALYZE pode ser automático"},
+{t:"VACUUM pode reorganizar dados e recuperar espaço associado a linhas removidas.",a:true,topic:"Otimização",e:"VACUUM participa da manutenção física dos dados.",p:"VACUUM → reorganiza"},
+{t:"Toda manutenção de VACUUM precisa ser executada manualmente.",a:false,topic:"Otimização",e:"Há tarefas automáticas de vacuum em background.",p:"vacuum ≠ somente manual"},
+{t:"Redshift possui cache de resultados para determinadas consultas.",a:true,topic:"Performance",e:"Resultados elegíveis podem ser devolvidos do cache.",p:"query → cache hit"},
+{t:"O result cache continua válido mesmo se as tabelas consultadas forem modificadas.",a:false,topic:"Performance",e:"Mudanças nos dados podem impedir a reutilização do resultado anterior.",p:"dados mudaram → cache não reutiliza"},
+{t:"Concurrency Scaling pode adicionar capacidade para atender picos de consultas elegíveis.",a:true,topic:"Escala",e:"Capacidade adicional ajuda em períodos de maior concorrência.",p:"pico → capacidade extra"},
+{t:"Concurrency Scaling serve exclusivamente para SELECT.",a:false,topic:"Escala",e:"Há suporte a operações adicionais elegíveis além de SELECT.",p:"Concurrency Scaling ≠ somente SELECT"},
+{t:"Workload Management, WLM, ajuda a controlar como workloads usam recursos.",a:true,topic:"Workload",e:"WLM organiza e prioriza execução de workloads.",p:"WLM = governança"},
+{t:"Materialized view armazena um resultado pré-computado.",a:true,topic:"Views",e:"Ela persiste resultado para reduzir recomputação.",p:"MV = resultado pré-calculado"},
+{t:"Uma materialized view precisa ser sempre recalculada por completo em todo refresh.",a:false,topic:"Views",e:"Algumas definições podem usar refresh incremental.",p:"refresh pode ser incremental"},
+{t:"Redshift pode reescrever certas consultas para aproveitar materialized views.",a:true,topic:"Views",e:"Automatic query rewrite pode usar uma materialized view apropriada.",p:"query → rewrite → MV"},
+{t:"PRIMARY KEY no Redshift sempre impede fisicamente qualquer duplicata.",a:false,topic:"Constraints",e:"PK, UNIQUE e FK são principalmente informacionais no Redshift.",p:"PK ≠ enforcement"},
+{t:"NOT NULL é uma constraint efetivamente aplicada pelo Redshift.",a:true,topic:"Constraints",e:"NOT NULL é aplicada, diferentemente de várias constraints informacionais.",p:"NOT NULL = enforced"},
+{t:"O query planner pode usar informações de PRIMARY KEY e FOREIGN KEY.",a:true,topic:"Constraints",e:"Essas constraints podem orientar otimizações do planner.",p:"PK/FK → planner hints"},
+{t:"Data sharing exige sempre copiar fisicamente os dados para o consumidor.",a:false,topic:"Data Sharing",e:"O compartilhamento foi projetado para evitar cópia manual de dados.",p:"share ≠ copy"},
+{t:"Redshift data sharing pode compartilhar dados entre provisionado e Serverless.",a:true,topic:"Data Sharing",e:"O compartilhamento pode ocorrer entre diferentes tipos de warehouse.",p:"producer ⇄ consumer"},
+{t:"Data sharing é necessariamente somente leitura em todas as configurações.",a:false,topic:"Data Sharing",e:"Há cenários modernos com permissões de escrita controladas.",p:"sharing pode incluir write"},
+{t:"RA3 usa managed storage para separar melhor necessidades de compute e armazenamento.",a:true,topic:"RA3",e:"RA3 com managed storage desacopla melhor compute e storage.",p:"RA3 = compute + managed storage"},
+{t:"Redshift é simplesmente PostgreSQL hospedado com exatamente o mesmo comportamento.",a:false,topic:"Fundamentos",e:"Há compatibilidade e origem relacionada, mas arquitetura e comportamento diferem.",p:"Redshift ≠ PostgreSQL hospedado"},
+{t:"Compressão colunar pode reduzir I/O e armazenamento no Redshift.",a:true,topic:"Arquitetura",e:"Compressão por coluna é importante para workloads analíticos.",p:"compressão → menos I/O"}
+];
+
+const PROMPT_TEMPLATE_PT = `Crie um banco de estudo no formato "É / Não É" sobre o tema: [COLOQUE O TEMA AQUI].
+
+Objetivo: aprender por reconhecimento rápido de padrões, usando afirmações verdadeiras e falsas.
+
+Gere exatamente 10 questões em português do Brasil.
+
+Regras:
+- Misture afirmações verdadeiras e falsas de forma equilibrada.
+- Evite perguntas triviais ou ambíguas.
+- Cada afirmação deve testar apenas um conceito principal.
+- TODA afirmação do campo "t" deve seguir o padrão noun-verb-noun (substantivo + verbo + substantivo/complemento), curta e direta. Ex.: "EFS shares files.", "Instance Store provides blocks.", "X-Ray traces requests."
+- Evite frases longas, subordinadas ou narrativas no campo "t".
+- Dê preferência a diferenças conceituais, arquitetura, comportamento, limites, casos de uso, anti-padrões e confusões comuns.
+- A explicação deve ter 1 ou 2 frases.
+- O campo "p" deve ser uma compressão mental curta do conceito, como "OLAP ≠ OLTP", "fila → desacoplamento" ou "cache hit → sem recomputar".
+- Cada questão deve incluir a chave "resources".
+- "resources" deve ser um array com um ou mais objetos AWS estudados naquela afirmação.
+- Cada resource deve usar {"name":"Nome canônico do resource","strength":N}.
+- "strength" deve ser um número inteiro de 1 a 5 representando minha força de conhecimento atual estimada naquele resource.
+- Use nomes canônicos consistentes. Ex.: "Amazon S3", "AWS Config", "AWS CloudTrail", "Elastic Load Balancing", "AWS KMS".
+- Todo o conteúdo dos campos t, topic, e e p deve estar em português do Brasil.
+- Não use markdown.
+- Retorne SOMENTE JSON válido, sem texto antes ou depois.
+- Use exatamente esta estrutura:
+
+{
+  "title": "[NOME CURTO DO TEMA]",
+  "questions": [
+    {
+      "t": "Afirmação de estudo",
+      "a": true,
+      "topic": "Subtema",
+      "e": "Explicação curta dizendo por que é verdadeiro ou falso.",
+      "p": "padrão mental curto",
+      "resources": [
+        {
+          "name": "AWS Resource",
+          "strength": 3
+        }
+      ]
+    }
+  ]
+}
+
+Validações obrigatórias:
+- Exatamente 10 objetos em "questions".
+- "a" deve ser booleano true ou false, nunca texto.
+- Todos os campos t, topic, e e p devem estar preenchidos.
+- Toda questão deve incluir resources com pelo menos um objeto.
+- Todo resource deve conter name e strength.
+- strength deve ser inteiro entre 1 e 5.
+- Não numere as questões.
+- Não inclua comentários dentro do JSON.`;
+
+const PROMPT_TEMPLATE_EN = `Create a study bank in the "Is / Is Not" format about the following topic: [COLOQUE O TEMA AQUI].
+
+Objective: learn through rapid pattern recognition using true and false statements.
+
+Generate exactly 10 questions in US English.
+
+Rules:
+- Mix true and false statements in a balanced way.
+- Avoid trivial or ambiguous questions.
+- Each statement must test only one main concept.
+- EVERY statement in the "t" field must follow a noun-verb-noun structure (subject + verb + object/complement), short and direct. Examples: "EFS shares files.", "Instance Store provides blocks.", "X-Ray traces requests."
+- Avoid long, subordinate, or narrative sentences in the "t" field.
+- Prefer conceptual differences, architecture, behavior, limitations, use cases, anti-patterns, and common misconceptions.
+- The explanation must contain 1 or 2 sentences.
+- The "p" field must contain a short mental compression of the concept, such as "OLAP ≠ OLTP", "queue → decoupling", or "cache hit → no recomputation".
+- Each question must include the "resources" key.
+- "resources" must be an array containing one or more AWS objects studied by that statement.
+- Each resource must use {"name":"Canonical resource name","strength":N}.
+- "strength" must be an integer from 1 to 5 representing my estimated current knowledge strength for that resource.
+- Use consistent canonical names. Examples: "Amazon S3", "AWS Config", "AWS CloudTrail", "Elastic Load Balancing", "AWS KMS".
+- All content in the t, topic, e, and p fields must be written in US English.
+- Do not use Markdown.
+- Return ONLY valid JSON, with no text before or after it.
+- Use exactly this structure:
+
+{
+  "title": "[SHORT TOPIC NAME]",
+  "questions": [
+    {
+      "t": "Study statement",
+      "a": true,
+      "topic": "Subtopic",
+      "e": "Short explanation describing why the statement is true or false.",
+      "p": "short mental pattern",
+      "resources": [
+        {
+          "name": "AWS Resource",
+          "strength": 3
+        }
+      ]
+    }
+  ]
+}
+
+Mandatory validations:
+- Exactly 10 objects inside "questions".
+- "a" must be the boolean true or false, never a string.
+- All t, topic, e, and p fields must be populated.
+- Every question must include resources with at least one object.
+- Every resource must contain name and strength.
+- strength must be an integer from 1 through 5.
+- Do not number the questions.
+- Do not include comments inside the JSON.`;
+
+let promptLanguage="pt-BR";
+let reportLanguage="pt-BR";
+
+let title = DEFAULT_TITLE;
+let deck = [...DEFAULT_QUESTIONS];
+let idx=0,score=0,streak=0,maxStreak=0,locked=false;
+let waitingNext=false;
+
+const GOAL_TARGET=2500;
+const GOAL_STORAGE_KEY='studySwipeGoalCorrect';
+let goalCorrect=0;
+
+
+const RESOURCE_STORAGE_KEY=
+  'studySwipeResourceKnowledge';
+
+let resourceKnowledge={};
+
+
+let errorLockUntil=0;
+let errorTimerInterval=null;
+let feedbackTypingTimer=null;
+let feedbackTypingToken=0;
+let results=[];
+let sessionStart=Date.now();
+let questionStart=Date.now();
+
+const $=id=>document.getElementById(id);
+const card=$('card'),statement=$('statement'),topic=$('topic'),counter=$('counter'),progressBar=$('progressBar'),
+goalProgressBar=$('goalProgressBar'),goalProgressText=$('goalProgressText'),
+streakEl=$('streak'),feedback=$('feedback'),feedbackResult=$('feedbackResult'),feedbackExplain=$('feedbackExplain'),
+feedbackPattern=$('feedbackPattern'),stampNo=$('stampNo'),stampYes=$('stampYes'),stage=$('stage'),footer=$('footer'),
+brandTitle=$('brandTitle'),toast=$('toast');
+
+$('promptText').value=PROMPT_TEMPLATE_PT;
+
+
+function showStartScreen(){
+
+  const screen=$('startScreen');
+
+  if(
+    !screen ||
+    !deck.length ||
+    idx >= deck.length
+  ){
+    return;
+  }
+
+  $('startTitle').textContent=
+    String(
+      title || 'ESTUDO'
+    );
+
+  $('startQuestionCount').textContent=
+    `${deck.length} ${
+      deck.length === 1
+        ? 'questão'
+        : 'questões'
+    }`;
+
+  const goal=$('startGoal');
+
+  if(goal){
+    goal.textContent=
+      `META: ${goalCorrect} / ${GOAL_TARGET}`;
+  }
+
+  screen.classList.add('show');
+
+  screen.setAttribute(
+    'aria-hidden',
+    'false'
+  );
+}
+
+
+function startStudy(){
+
+  const screen=$('startScreen');
+
+  if(screen){
+
+    screen.classList.remove('show');
+
+    screen.setAttribute(
+      'aria-hidden',
+      'true'
+    );
+  }
+
+  /*
+   * Não contamos o tempo gasto
+   * olhando a tela de abertura.
+   */
+  questionStart=Date.now();
+
+  /*
+   * Se é uma sessão nova,
+   * a duração começa no COMEÇAR.
+   */
+  if(
+    idx === 0 &&
+    results.length === 0
+  ){
+    sessionStart=Date.now();
+    saveState();
+  }
+}
+
+
+
+
+function setPromptLanguage(lang){
+  promptLanguage = lang;
+
+  const pt = $('langPt');
+  const en = $('langEn');
+
+  pt.classList.toggle('active', lang === 'pt-BR');
+  en.classList.toggle('active', lang === 'en-US');
+
+  $('promptText').value =
+    lang === 'en-US'
+      ? PROMPT_TEMPLATE_EN
+      : PROMPT_TEMPLATE_PT;
+}
+
+function loadGoalProgress(){
+  const raw=Number(localStorage.getItem(GOAL_STORAGE_KEY));
+  goalCorrect=Number.isFinite(raw) && raw>0 ? Math.floor(raw) : 0;
+}
+
+function saveGoalProgress(){
+  localStorage.setItem(GOAL_STORAGE_KEY,String(goalCorrect));
+}
+
+function renderGoalProgress(){
+  const pct=Math.min(100,(goalCorrect/GOAL_TARGET)*100);
+  if(goalProgressBar){goalProgressBar.style.width=`${pct}%`;}
+  if(goalProgressText){goalProgressText.textContent=`${goalCorrect} / ${GOAL_TARGET} · ${pct.toFixed(1)}%`; }
+}
+
+function renderStreak(){
+  if(!streakEl)return;
+
+  const fireCount=Math.floor(streak/5);
+
+  const fire=
+    fireCount===0
+      ? ''
+      : (
+          fireCount===1
+            ? ' 🔥'
+            : ` 🔥×${fireCount}`
+        );
+
+  streakEl.textContent=
+    `STREAK ${streak}${fire}`;
+
+  const active=
+    streak >= 5;
+
+  card.classList.toggle(
+    'hot-streak',
+    active
+  );
+
+  streakEl.classList.toggle(
+    'hot-streak',
+    active
+  );
+}
+
+let streakEnergyTimer=null;
+
+function celebrateStreakMilestone(){
+
+  if(
+    streak===0 ||
+    streak%5!==0
+  ){
+    return;
+  }
+
+  const overlay=
+    $('streakEnergy');
+
+  const number=
+    $('streakEnergyNumber');
+
+  if(
+    !overlay ||
+    !number
+  ){
+    return;
+  }
+
+  number.textContent=
+    String(streak);
+
+  overlay.classList.remove(
+    'show'
+  );
+
+  void overlay.offsetWidth;
+
+  overlay.classList.add(
+    'show'
+  );
+
+  overlay.setAttribute(
+    'aria-hidden',
+    'false'
+  );
+
+  if(streakEnergyTimer){
+    clearTimeout(
+      streakEnergyTimer
+    );
+  }
+
+  streakEnergyTimer=
+    setTimeout(
+      ()=>{
+
+        overlay.classList.remove(
+          'show'
+        );
+
+        overlay.setAttribute(
+          'aria-hidden',
+          'true'
+        );
+
+      },
+      1500
+    );
+}
+
+
+/* ==========================================================
+   RESOURCE KNOWLEDGE
+   ========================================================== */
+
+function clampResourceStrength(value){
+
+  const n=Number(value);
+
+  if(!Number.isFinite(n)){
+    return 3;
+  }
+
+  return Math.max(
+    1,
+    Math.min(
+      5,
+      n
+    )
+  );
+}
+
+
+function resourceKey(name){
+
+  return String(name || '')
+    .trim()
+    .replace(/\s+/g,' ')
+    .toLowerCase();
+}
+
+
+function loadResourceKnowledge(){
+
+  try{
+
+    const raw=
+      localStorage.getItem(
+        RESOURCE_STORAGE_KEY
+      );
+
+    const parsed=
+      raw
+        ? JSON.parse(raw)
+        : {};
+
+    resourceKnowledge=
+      parsed &&
+      typeof parsed === 'object'
+        ? parsed
+        : {};
+
+  }catch(e){
+
+    resourceKnowledge={};
+  }
+}
+
+
+function saveResourceKnowledge(){
+
+  localStorage.setItem(
+    RESOURCE_STORAGE_KEY,
+    JSON.stringify(
+      resourceKnowledge
+    )
+  );
+}
+
+
+function ensureResourceStat(resource){
+
+  if(
+    !resource ||
+    typeof resource.name !== 'string' ||
+    !resource.name.trim()
+  ){
+    return null;
+  }
+
+  const name=
+    resource.name
+      .trim()
+      .replace(/\s+/g,' ');
+
+  const key=
+    resourceKey(name);
+
+  if(!key){
+    return null;
+  }
+
+  if(!resourceKnowledge[key]){
+
+    resourceKnowledge[key]={
+      name:name,
+      strength:
+        clampResourceStrength(
+          resource.strength
+        ),
+      attempts:0,
+      correct:0,
+      wrong:0,
+      updatedAt:Date.now()
+    };
+  }
+
+  /*
+   * Mantém o nome mais recente/canônico
+   * enviado pelo JSON.
+   */
+  resourceKnowledge[key].name=
+    name;
+
+  return resourceKnowledge[key];
+}
+
+
+function updateResourceKnowledge(
+  question,
+  isCorrect
+){
+
+  if(
+    !question ||
+    !Array.isArray(
+      question.resources
+    )
+  ){
+    return;
+  }
+
+  /*
+   * Evita contar o mesmo resource
+   * duas vezes dentro da mesma questão.
+   */
+  const processed=
+    new Set();
+
+  question.resources.forEach(
+    resource=>{
+
+      const key=
+        resourceKey(
+          resource &&
+          resource.name
+        );
+
+      if(
+        !key ||
+        processed.has(key)
+      ){
+        return;
+      }
+
+      processed.add(key);
+
+      const stat=
+        ensureResourceStat(
+          resource
+        );
+
+      if(!stat){
+        return;
+      }
+
+      stat.attempts=
+        Number(stat.attempts || 0)
+        + 1;
+
+      if(isCorrect){
+
+        stat.correct=
+          Number(stat.correct || 0)
+          + 1;
+
+        stat.strength=
+          clampResourceStrength(
+            Number(stat.strength) +
+            0.15
+          );
+
+      }else{
+
+        stat.wrong=
+          Number(stat.wrong || 0)
+          + 1;
+
+        stat.strength=
+          clampResourceStrength(
+            Number(stat.strength) -
+            0.35
+          );
+      }
+
+      stat.updatedAt=
+        Date.now();
+    }
+  );
+
+  saveResourceKnowledge();
+
+  renderKnowledgeRankings();
+}
+
+
+function resourceAccuracy(stat){
+
+  const attempts=
+    Number(stat.attempts || 0);
+
+  if(!attempts){
+    return 0;
+  }
+
+  return (
+    Number(stat.correct || 0) /
+    attempts
+  ) * 100;
+}
+
+
+function createKnowledgeItem(
+  stat,
+  index,
+  type
+){
+
+  const item=
+    document.createElement(
+      'div'
+    );
+
+  item.className=
+    'knowledge-item ' +
+    (
+      type === 'best'
+        ? 'knowledge-best'
+        : 'knowledge-weak'
+    );
+
+  const strength=
+    clampResourceStrength(
+      stat.strength
+    );
+
+  const pct=
+    (strength / 5) * 100;
+
+  const accuracy=
+    resourceAccuracy(stat);
+
+  item.innerHTML=`
+    <div class="knowledge-rank">
+      ${index + 1}
+    </div>
+
+    <div
+      class="knowledge-name"
+      title="${escapeHtml(String(stat.name || 'Resource'))}"
+    >
+      ${escapeHtml(String(stat.name || 'Resource'))}
+    </div>
+
+    <div class="knowledge-score">
+      ${strength.toFixed(2)}
+    </div>
+
+    <div class="knowledge-bar">
+      <div style="width:${pct}%"></div>
+    </div>
+
+    <div class="knowledge-meta">
+      ${stat.attempts}x · ${accuracy.toFixed(0)}%
+    </div>
+  `;
+
+  return item;
+}
+
+
+function renderKnowledgeList(
+  element,
+  rows,
+  type
+){
+
+  if(!element){
+    return;
+  }
+
+  element.innerHTML='';
+
+  if(!rows.length){
+
+    element.innerHTML=`
+      <div class="knowledge-empty">
+        Nenhum resource respondido ainda.
+        Importe questões com a chave
+        <b>resources</b>.
+      </div>
+    `;
+
+    return;
+  }
+
+  rows.forEach(
+    (stat,index)=>{
+
+      element.appendChild(
+        createKnowledgeItem(
+          stat,
+          index,
+          type
+        )
+      );
+    }
+  );
+}
+
+
+
+/* ==========================================================
+   KNOWLEDGE EXPORT LOGIC
+   ========================================================== */
+
+function knowledgePriority(strength){
+
+  const s=
+    Number(strength || 1);
+
+  if(s <= 1.75){
+    return {
+      level:'CRITICAL',
+      questionWeight:5
+    };
+  }
+
+  if(s <= 2.50){
+    return {
+      level:'HIGH',
+      questionWeight:4
+    };
+  }
+
+  if(s <= 3.50){
+    return {
+      level:'MEDIUM',
+      questionWeight:3
+    };
+  }
+
+  if(s <= 4.25){
+    return {
+      level:'LOW',
+      questionWeight:2
+    };
+  }
+
+  return {
+    level:'MAINTENANCE',
+    questionWeight:1
+  };
+}
+
+
+function knowledgeExportResource(stat){
+
+  const strength=
+    clampResourceStrength(
+      stat.strength
+    );
+
+  const attempts=
+    Number(
+      stat.attempts || 0
+    );
+
+  const correct=
+    Number(
+      stat.correct || 0
+    );
+
+  const wrong=
+    Number(
+      stat.wrong || 0
+    );
+
+  const accuracy=
+    attempts
+      ? (correct / attempts) * 100
+      : 0;
+
+  const priority=
+    knowledgePriority(
+      strength
+    );
+
+  return {
+    name:
+      String(
+        stat.name || 'Resource'
+      ),
+
+    strength:
+      Number(
+        strength.toFixed(2)
+      ),
+
+    attempts:attempts,
+
+    correct:correct,
+
+    wrong:wrong,
+
+    accuracy:
+      Number(
+        accuracy.toFixed(1)
+      ),
+
+    priority:
+      priority.level,
+
+    questionWeight:
+      priority.questionWeight
+  };
+}
+
+
+function buildKnowledgeExport(){
+
+  const resources=
+    Object.values(
+      resourceKnowledge
+    )
+
+    .filter(
+      stat=>
+        Number(
+          stat.attempts || 0
+        ) > 0
+    )
+
+    .map(
+      knowledgeExportResource
+    )
+
+    /*
+     * Mais fracos primeiro.
+     * Facilita usar o JSON diretamente
+     * para gerar novas questões.
+     */
+    .sort(
+      (a,b)=>
+        (
+          a.strength -
+          b.strength
+        ) ||
+
+        (
+          a.accuracy -
+          b.accuracy
+        ) ||
+
+        (
+          b.attempts -
+          a.attempts
+        ) ||
+
+        a.name.localeCompare(
+          b.name
+        )
+    );
+
+
+  const weakest=
+    [...resources]
+      .slice(
+        0,
+        10
+      );
+
+
+  const strongest=
+    [...resources]
+
+      .sort(
+        (a,b)=>
+          (
+            b.strength -
+            a.strength
+          ) ||
+
+          (
+            b.accuracy -
+            a.accuracy
+          ) ||
+
+          (
+            b.attempts -
+            a.attempts
+          )
+      )
+
+      .slice(
+        0,
+        10
+      );
+
+
+  const totalAttempts=
+    resources.reduce(
+      (sum,r)=>
+        sum + r.attempts,
+      0
+    );
+
+
+  const totalCorrect=
+    resources.reduce(
+      (sum,r)=>
+        sum + r.correct,
+      0
+    );
+
+
+  const averageStrength=
+    resources.length
+
+      ? resources.reduce(
+          (sum,r)=>
+            sum + r.strength,
+          0
+        ) / resources.length
+
+      : 0;
+
+
+  return {
+
+    schema:
+      'aws-study-knowledge-v1',
+
+    exportedAt:
+      new Date().toISOString(),
+
+    studyGoal:{
+      correct:
+        goalCorrect,
+
+      target:
+        GOAL_TARGET,
+
+      completionPercent:
+        Number(
+          (
+            goalCorrect /
+            GOAL_TARGET *
+            100
+          ).toFixed(2)
+        )
+    },
+
+
+    summary:{
+
+      resourcesStudied:
+        resources.length,
+
+      totalResourceAttempts:
+        totalAttempts,
+
+      totalCorrectResourceAttempts:
+        totalCorrect,
+
+      averageStrength:
+        Number(
+          averageStrength.toFixed(2)
+        )
+    },
+
+
+    calibration:{
+
+      strengthScale:{
+        1:'very weak',
+        2:'initial',
+        3:'intermediate',
+        4:'strong',
+        5:'consolidated'
+      },
+
+      dynamicScoring:{
+        correct:'+0.15',
+        wrong:'-0.35',
+        minimum:1,
+        maximum:5
+      },
+
+      priorityBands:{
+        CRITICAL:'strength <= 1.75',
+        HIGH:'strength <= 2.50',
+        MEDIUM:'strength <= 3.50',
+        LOW:'strength <= 4.25',
+        MAINTENANCE:'strength > 4.25'
+      },
+
+      generationInstruction:
+        'Generate more questions for resources with lower strength and higher questionWeight. Use contrast questions for weak resources. Use maintenance questions sparingly for consolidated resources. Preserve noun-verb-noun statements.'
+    },
+
+
+    rankings:{
+
+      weakest:
+        weakest,
+
+      strongest:
+        strongest
+    },
+
+
+    resources:
+      resources
+  };
+}
+
+
+function buildKnowledgeExportText(){
+
+  return JSON.stringify(
+    buildKnowledgeExport(),
+    null,
+    2
+  );
+}
+
+
+async function copyKnowledgeExport(){
+
+  const text=
+    buildKnowledgeExportText();
+
+  try{
+
+    await navigator.clipboard.writeText(
+      text
+    );
+
+    showToast(
+      'Ranking copiado'
+    );
+
+  }catch(e){
+
+    const ta=
+      document.createElement(
+        'textarea'
+      );
+
+    ta.value=
+      text;
+
+    document.body.appendChild(
+      ta
+    );
+
+    ta.select();
+
+    document.execCommand(
+      'copy'
+    );
+
+    ta.remove();
+
+    showToast(
+      'Ranking copiado'
+    );
+  }
+}
+
+
+function downloadKnowledgeExport(){
+
+  const text=
+    buildKnowledgeExportText();
+
+  const blob=
+    new Blob(
+      [text],
+      {
+        type:
+          'application/json;charset=utf-8'
+      }
+    );
+
+  const url=
+    URL.createObjectURL(
+      blob
+    );
+
+  const a=
+    document.createElement(
+      'a'
+    );
+
+  const stamp=
+    new Date()
+      .toISOString()
+      .slice(0,10);
+
+  a.href=
+    url;
+
+  a.download=
+    `aws-knowledge-ranking-${stamp}.json`;
+
+  document.body.appendChild(
+    a
+  );
+
+  a.click();
+
+  a.remove();
+
+  setTimeout(
+    ()=>
+      URL.revokeObjectURL(
+        url
+      ),
+    1000
+  );
+
+  showToast(
+    'JSON exportado'
+  );
+}
+
+
+function renderKnowledgeRankings(){
+
+  const bestEl=
+    $('knowledgeBest');
+
+  const weakEl=
+    $('knowledgeWeak');
+
+  if(
+    !bestEl ||
+    !weakEl
+  ){
+    return;
+  }
+
+  /*
+   * Só entra no ranking depois
+   * de pelo menos uma resposta.
+   */
+  const rows=
+    Object.values(
+      resourceKnowledge
+    )
+    .filter(
+      stat=>
+        Number(stat.attempts || 0)
+        > 0
+    );
+
+  const strongest=
+    [...rows]
+    .sort(
+      (a,b)=>
+        (
+          Number(b.strength) -
+          Number(a.strength)
+        ) ||
+        (
+          Number(b.attempts) -
+          Number(a.attempts)
+        ) ||
+        String(a.name)
+          .localeCompare(
+            String(b.name)
+          )
+    )
+    .slice(
+      0,
+      10
+    );
+
+
+  const weakest=
+    [...rows]
+    .sort(
+      (a,b)=>
+        (
+          Number(a.strength) -
+          Number(b.strength)
+        ) ||
+        (
+          Number(b.attempts) -
+          Number(a.attempts)
+        ) ||
+        String(a.name)
+          .localeCompare(
+            String(b.name)
+          )
+    )
+    .slice(
+      0,
+      10
+    );
+
+
+  renderKnowledgeList(
+    bestEl,
+    strongest,
+    'best'
+  );
+
+  renderKnowledgeList(
+    weakEl,
+    weakest,
+    'weak'
+  );
+}
+
+
+function saveState(){
+  localStorage.setItem('studySwipeState',JSON.stringify({title,deck,idx,score,streak,maxStreak,results,sessionStart}));
+}
+function loadBank(){
+  const bank=localStorage.getItem('studySwipeBank');
+  if(bank){
+    try{
+      const b=JSON.parse(bank);
+      if(Array.isArray(b.questions)){title=b.title||"ESTUDO";deck=b.questions}
+    }catch(e){}
+  }
+}
+function restoreState(){
+  const saved=localStorage.getItem('studySwipeState');
+  if(saved){
+    try{
+      const s=JSON.parse(saved);
+      if(Array.isArray(s.deck)){
+        title=s.title||title;deck=s.deck;idx=s.idx||0;score=s.score||0;streak=s.streak||0;maxStreak=s.maxStreak||0;
+        results=Array.isArray(s.results)?s.results:[];sessionStart=s.sessionStart||Date.now();
+      }
+    }catch(e){}
+  }
+}
+
+/* ==========================================================
+   AWS DOCUMENTATION REFERENCE LOGIC
+   ========================================================== */
+
+const AWS_DOCS_BY_RESOURCE = {
+
+  "AWS Global Accelerator":
+    "https://docs.aws.amazon.com/global-accelerator/latest/dg/what-is-global-accelerator.html",
+
+  "AWS Global Accelerator Custom Routing":
+    "https://docs.aws.amazon.com/global-accelerator/latest/dg/about-custom-routing-accelerators.html",
+
+  "Network Load Balancer":
+    "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/introduction.html",
+
+  "Application Load Balancer":
+    "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/introduction.html",
+
+  "Elastic Load Balancing":
+    "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html",
+
+  "Amazon EC2":
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html",
+
+  "Amazon EC2 Instance Store":
+    "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/InstanceStorage.html",
+
+  "Amazon EBS":
+    "https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html",
+
+  "Amazon EFS":
+    "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html",
+
+  "Amazon S3":
+    "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html",
+
+  "Amazon Athena":
+    "https://docs.aws.amazon.com/athena/latest/ug/what-is.html",
+
+  "AWS Glue Crawler":
+    "https://docs.aws.amazon.com/glue/latest/dg/add-crawler.html",
+
+  "AWS Glue Data Catalog":
+    "https://docs.aws.amazon.com/glue/latest/dg/catalog-and-crawler.html",
+
+  "Amazon EMR":
+    "https://docs.aws.amazon.com/emr/latest/ManagementGuide/emr-what-is-emr.html",
+
+  "Amazon Redshift":
+    "https://docs.aws.amazon.com/redshift/latest/mgmt/welcome.html",
+
+  "Amazon RDS":
+    "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html",
+
+  "Amazon DynamoDB":
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Introduction.html",
+
+  "Amazon DynamoDB Accelerator (DAX)":
+    "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DAX.html",
+
+  "AWS Lambda":
+    "https://docs.aws.amazon.com/lambda/latest/dg/welcome.html",
+
+  "Amazon API Gateway":
+    "https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html",
+
+  "Amazon CloudFront":
+    "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Introduction.html",
+
+  "Amazon Route 53":
+    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/Welcome.html",
+
+  "AWS Transit Gateway":
+    "https://docs.aws.amazon.com/vpc/latest/tgw/what-is-transit-gateway.html",
+
+  "AWS Direct Connect":
+    "https://docs.aws.amazon.com/directconnect/latest/UserGuide/Welcome.html",
+
+  "VPC Peering":
+    "https://docs.aws.amazon.com/vpc/latest/peering/what-is-vpc-peering.html",
+
+  "Amazon VPC":
+    "https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html",
+
+  "VPC Sharing":
+    "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-sharing.html",
+
+  "AWS PrivateLink":
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/what-is-privatelink.html",
+
+  "Interface VPC Endpoint":
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/create-interface-endpoint.html",
+
+  "Gateway VPC Endpoint":
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/gateway-endpoints.html",
+
+  "Amazon S3 Gateway Endpoint":
+    "https://docs.aws.amazon.com/vpc/latest/privatelink/vpc-endpoints-s3.html",
+
+  "AWS Config":
+    "https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html",
+
+  "AWS CloudTrail":
+    "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-user-guide.html",
+
+  "AWS KMS":
+    "https://docs.aws.amazon.com/kms/latest/developerguide/overview.html",
+
+  "Amazon CloudWatch":
+    "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/WhatIsCloudWatch.html",
+
+  "AWS X-Ray":
+    "https://docs.aws.amazon.com/xray/latest/devguide/aws-xray.html",
+
+  "AWS RAM":
+    "https://docs.aws.amazon.com/ram/latest/userguide/what-is.html",
+
+  "AWS Database Migration Service":
+    "https://docs.aws.amazon.com/dms/latest/userguide/Welcome.html",
+
+  "Amazon Kinesis Data Streams":
+    "https://docs.aws.amazon.com/streams/latest/dev/introduction.html",
+
+  "Amazon ElastiCache":
+    "https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/WhatIs.html",
+
+  "AWS Storage Gateway":
+    "https://docs.aws.amazon.com/storagegateway/latest/vgw/WhatIsStorageGateway.html",
+
+  "Amazon EC2 Auto Scaling":
+    "https://docs.aws.amazon.com/autoscaling/ec2/userguide/what-is-amazon-ec2-auto-scaling.html",
+
+  "Route 53 Resolver":
+    "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resolver.html"
+};
+
+
+function normalizeAwsResourceName(value){
+
+  return String(
+    value || ''
+  ).trim();
+}
+
+
+function getQuestionReferenceSubject(question){
+
+  if(
+    question &&
+    Array.isArray(question.resources) &&
+    question.resources.length
+  ){
+
+    const primary =
+      question.resources[0];
+
+    if(
+      primary &&
+      primary.name
+    ){
+      return normalizeAwsResourceName(
+        primary.name
+      );
+    }
+  }
+
+  if(
+    question &&
+    question.topic
+  ){
+    return normalizeAwsResourceName(
+      question.topic
+    );
+  }
+
+  return "AWS";
+}
+
+
+function findAwsDocumentation(subject){
+
+  if(
+    AWS_DOCS_BY_RESOURCE[subject]
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      subject
+    ];
+  }
+
+
+  /*
+   * Aliases e nomes parecidos.
+   */
+
+  const lower =
+    subject.toLowerCase();
+
+
+  if(
+    lower.includes(
+      "custom routing"
+    )
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "AWS Global Accelerator Custom Routing"
+    ];
+  }
+
+
+  if(
+    lower.includes(
+      "global accelerator"
+    )
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "AWS Global Accelerator"
+    ];
+  }
+
+
+  if(
+    lower.includes(
+      "network load balancer"
+    ) ||
+    lower === "nlb"
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "Network Load Balancer"
+    ];
+  }
+
+
+  if(
+    lower.includes(
+      "application load balancer"
+    ) ||
+    lower === "alb"
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "Application Load Balancer"
+    ];
+  }
+
+
+  if(
+    lower.includes("glue") &&
+    lower.includes("crawler")
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "AWS Glue Crawler"
+    ];
+  }
+
+
+  if(
+    lower.includes("glue") &&
+    (
+      lower.includes("catalog") ||
+      lower.includes("metadata")
+    )
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "AWS Glue Data Catalog"
+    ];
+  }
+
+
+  if(
+    lower.includes("athena")
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "Amazon Athena"
+    ];
+  }
+
+
+  if(
+    lower.includes("emr")
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "Amazon EMR"
+    ];
+  }
+
+
+  if(
+    lower.includes("s3")
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "Amazon S3"
+    ];
+  }
+
+
+  if(
+    lower.includes("ec2")
+  ){
+    return AWS_DOCS_BY_RESOURCE[
+      "Amazon EC2"
+    ];
+  }
+
+
+  /*
+   * Fallback:
+   * busca somente dentro da documentação oficial AWS.
+   */
+
+  return (
+    "https://docs.aws.amazon.com/search/doc-search.html" +
+    "?searchPath=documentation" +
+    "&searchQuery=" +
+    encodeURIComponent(subject)
+  );
+}
+
+
+function renderReferenceLink(){
+
+  const row =
+    document.getElementById(
+      "cardReferenceRow"
+    );
+
+  const link =
+    document.getElementById(
+      "awsReferenceLink"
+    );
+
+
+  if(
+    !row ||
+    !link
+  ){
+    return;
+  }
+
+
+  if(
+    !Array.isArray(deck) ||
+    idx >= deck.length ||
+    !deck[idx]
+  ){
+    row.style.display =
+      "none";
+
+    return;
+  }
+
+
+  row.style.display =
+    "flex";
+
+
+  const question =
+    deck[idx];
+
+
+  const subject =
+    getQuestionReferenceSubject(
+      question
+    );
+
+
+  const url =
+    findAwsDocumentation(
+      subject
+    );
+
+
+  link.href =
+    url;
+
+
+  const newText =
+    `AWS DOCS · ${subject} ↗`;
+
+
+  if(
+    link.textContent !==
+    newText
+  ){
+    link.textContent =
+      newText;
+  }
+
+
+  link.title =
+    `Abrir documentação oficial: ${subject}`;
+
+
+  /*
+   * Evita que clicar no link seja interpretado
+   * como gesto/resposta do card.
+   */
+
+  if(
+    link.dataset.referenceBound !==
+    "1"
+  ){
+
+    [
+      "mousedown",
+      "pointerdown",
+      "touchstart",
+      "click"
+    ].forEach(
+      eventName => {
+
+        link.addEventListener(
+          eventName,
+          event => {
+
+            event.stopPropagation();
+
+          }
+        );
+
+      }
+    );
+
+
+    link.dataset.referenceBound =
+      "1";
+  }
+}
+
+
+function render(){
+  /* AWS_REFERENCE_RENDER_CALL */
+  renderReferenceLink();
+  clearErrorCountdown();
+  brandTitle.textContent=`${title.toUpperCase()} — É / NÃO É`;
+  if(deck.length===0){showEmpty();return}
+  footer.style.visibility='visible';
+  if(idx>=deck.length){showSummary();return}
+  const q=deck[idx];
+  statement.textContent=q.t;topic.textContent=q.topic||"Geral";counter.textContent=`${idx+1} / ${deck.length}`;
+  progressBar.style.width=`${(idx/deck.length)*100}%`;
+  renderGoalProgress();
+  renderStreak();
+  card.style.transform='translate3d(0,0,0) rotate(0deg)';card.style.opacity='1';stampNo.style.opacity=0;stampYes.style.opacity=0;
+  stopFeedbackTyping(false);
+
+  feedbackExplain.textContent='';
+  feedbackExplain.dataset.fullText='';
+
+  feedback.classList.remove('show');
+  questionStart=Date.now();
+}
+
+function stopFeedbackTyping(revealFull=false){
+  feedbackTypingToken++;
+
+  if(feedbackTypingTimer){
+    clearInterval(feedbackTypingTimer);
+    feedbackTypingTimer=null;
+  }
+
+  const el=$('feedbackExplain');
+
+  if(!el){
+    return;
+  }
+
+  el.classList.remove('typing');
+
+  if(revealFull && el.dataset.fullText){
+    el.textContent=el.dataset.fullText;
+  }
+}
+
+
+function typeFeedbackText(text){
+
+  stopFeedbackTyping(false);
+
+  const el=$('feedbackExplain');
+
+  if(!el){
+    return;
+  }
+
+  const fullText=String(text || '');
+
+  // Guarda a explicação completa para COPIAR TEXTO.
+  el.dataset.fullText=fullText;
+
+  const reduceMotion=
+    window.matchMedia &&
+    window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+
+  if(reduceMotion || !fullText){
+    el.textContent=fullText;
+    el.classList.remove('typing');
+    return;
+  }
+
+  el.textContent='';
+  el.classList.add('typing');
+
+  const token=++feedbackTypingToken;
+
+  let i=0;
+
+  // Aproximadamente 2–5 segundos dependendo do tamanho.
+  const delay=Math.max(
+    12,
+    Math.min(
+      28,
+      3000 / Math.max(fullText.length,1)
+    )
+  );
+
+  feedbackTypingTimer=setInterval(()=>{
+
+    if(token !== feedbackTypingToken){
+
+      clearInterval(feedbackTypingTimer);
+
+      feedbackTypingTimer=null;
+
+      return;
+    }
+
+    i++;
+
+    el.textContent=fullText.slice(
+      0,
+      i
+    );
+
+    if(i >= fullText.length){
+
+      clearInterval(feedbackTypingTimer);
+
+      feedbackTypingTimer=null;
+
+      el.classList.remove('typing');
+    }
+
+  },delay);
+}
+
+
+function clearErrorCountdown(){
+
+  if(errorTimerInterval){
+    clearInterval(errorTimerInterval);
+    errorTimerInterval=null;
+  }
+
+  errorLockUntil=0;
+
+  const box=$('errorTimer');
+  const fill=$('errorTimerFill');
+  const label=$('errorTimerLabel');
+  const message=$('errorTimerMessage');
+
+  if(box){
+    box.classList.remove('show');
+    box.classList.remove('ready');
+  }
+
+  if(fill){
+    fill.style.width='100%';
+  }
+
+  if(label){
+    label.textContent='20.0s';
+  }
+
+  if(message){
+    message.textContent='LEIA A EXPLICAÇÃO';
+  }
+}
+
+
+function startErrorCountdown(){
+
+  clearErrorCountdown();
+
+  const duration=20000;
+  const startedAt=Date.now();
+
+  errorLockUntil=startedAt+duration;
+
+  const box=$('errorTimer');
+  const fill=$('errorTimerFill');
+  const label=$('errorTimerLabel');
+  const message=$('errorTimerMessage');
+
+  if(box){
+    box.classList.add('show');
+    box.classList.remove('ready');
+  }
+
+  function update(){
+
+    const now=Date.now();
+
+    const remaining=Math.max(
+      0,
+      errorLockUntil-now
+    );
+
+    const ratio=remaining/duration;
+
+    if(fill){
+      fill.style.width=`${ratio*100}%`;
+    }
+
+    if(label){
+      label.textContent=
+        remaining>0
+          ? `${(remaining/1000).toFixed(1)}s`
+          : 'READY';
+    }
+
+    if(remaining<=0){
+
+      errorLockUntil=0;
+
+      if(errorTimerInterval){
+        clearInterval(errorTimerInterval);
+        errorTimerInterval=null;
+      }
+
+      if(box){
+        box.classList.add('ready');
+      }
+
+      if(fill){
+        fill.style.width='100%';
+      }
+
+      if(message){
+        message.textContent='PODE CONTINUAR';
+      }
+    }
+  }
+
+  update();
+
+  errorTimerInterval=setInterval(
+    update,
+    100
+  );
+}
+
+
+function answer(value,direction){
+  if(locked||idx>=deck.length||deck.length===0)return;
+  locked=true;
+  const q=deck[idx],ok=value===q.a,elapsed=(Date.now()-questionStart)/1000;
+  if(ok){
+    score++;
+    streak++;
+    maxStreak=Math.max(maxStreak,streak);
+    goalCorrect++;
+    saveGoalProgress();
+    renderGoalProgress();
+    renderStreak();
+    celebrateStreakMilestone();
+  }else{
+    streak=0;
+    renderStreak();
+  }
+  updateResourceKnowledge(q,ok);
+
+  results.push({n:idx+1,t:q.t,topic:q.topic||"Geral",expected:q.a,given:value,correct:ok,time:elapsed,e:q.e,p:q.p});
+  feedbackResult.textContent=ok?'✓ CERTO':`✕ ERRADO — a resposta é ${q.a?'É':'NÃO É'}`;
+  feedbackResult.style.color=ok?'var(--yes)':'var(--no)';
+  typeFeedbackText(q.e);
+  feedbackPattern.textContent=q.p;
+
+  const feedbackQuestion=$('feedbackQuestion');
+
+  if(feedbackQuestion){
+    if(ok){
+      feedbackQuestion.textContent='';
+      feedbackQuestion.classList.remove('show');
+    }else{
+      feedbackQuestion.textContent='PERGUNTA ERRADA: ' + q.t;
+      feedbackQuestion.classList.add('show');
+    }
+  }
+  feedback.classList.add('show');
+
+  // Mostra instrução de continuidade no mini-card.
+  if(ok){
+
+    clearErrorCountdown();
+
+    feedbackPattern.textContent =
+      q.p + "   ·   pressione qualquer tecla para continuar";
+
+  }else{
+
+    feedbackPattern.textContent =
+      q.p + "   ·   leia a explicação";
+
+    startErrorCountdown();
+  }
+
+  const x=direction==='right'?900:-900,rot=direction==='right'?18:-18;
+  card.style.transform=`translate3d(${x}px,0,0) rotate(${rot}deg)`;
+  card.style.opacity='.12';
+
+  // Não avança automaticamente.
+  // O feedback permanece visível até o usuário apertar qualquer tecla.
+  waitingNext=true;
+
+  saveState();
+}
+function fmtTime(sec){
+  sec=Math.round(sec);const m=Math.floor(sec/60),s=sec%60;return m?`${m}m ${s}s`:`${s}s`;
+}
+function buildReport(lang='pt-BR'){
+  const total=results.length;
+  const wrong=results.filter(r=>!r.correct);
+  const correct=total-wrong.length;
+
+  const duration=(Date.now()-sessionStart)/1000;
+
+  const avg=total
+    ? results.reduce((a,r)=>a+r.time,0)/total
+    : 0;
+
+  const topics={};
+
+  results.forEach(r=>{
+    topics[r.topic] ||= {
+      ok:0,
+      total:0,
+      time:0
+    };
+
+    topics[r.topic].total++;
+    topics[r.topic].time+=r.time;
+
+    if(r.correct){
+      topics[r.topic].ok++;
+    }
+  });
+
+  const topicLines=Object.entries(topics)
+    .sort(
+      (a,b)=>
+        (a[1].ok/a[1].total)-
+        (b[1].ok/b[1].total)
+    )
+    .map(([name,v])=>
+      `- ${name}: ${v.ok}/${v.total} (${Math.round(v.ok/v.total*100)}%) | ${
+        lang==='en-US' ? 'avg' : 'média'
+      } ${(v.time/v.total).toFixed(1)}s`
+    )
+    .join('\n');
+
+  let errorLines;
+
+  if(wrong.length){
+
+    errorLines=wrong.map(r=>{
+
+      if(lang==='en-US'){
+        return `
+Q${r.n} — ${r.topic}
+Statement: ${r.t}
+My answer: ${r.given ? 'IS' : 'IS NOT'}
+Correct answer: ${r.expected ? 'IS' : 'IS NOT'}
+Explanation: ${r.e}
+Pattern: ${r.p}
+Response time: ${r.time.toFixed(1)}s`;
+      }
+
+      return `
+Q${r.n} — ${r.topic}
+Afirmação: ${r.t}
+Minha resposta: ${r.given ? 'É' : 'NÃO É'}
+Correto: ${r.expected ? 'É' : 'NÃO É'}
+Explicação: ${r.e}
+Padrão: ${r.p}
+Tempo: ${r.time.toFixed(1)}s`;
+
+    }).join('\n');
+
+  }else{
+
+    errorLines = lang==='en-US'
+      ? "\nNo errors."
+      : "\nNenhum erro.";
+  }
+
+  if(lang==='en-US'){
+
+    return `STUDY REPORT — IS / IS NOT
+Topic: ${title}
+Date: ${new Date().toLocaleString('en-US')}
+Questions answered: ${total}/${deck.length}
+Result: ${correct}/${total} (${total?Math.round(correct/total*100):0}%)
+Goal progress: ${goalCorrect}/${GOAL_TARGET} correct answers (${Math.min(100,(goalCorrect/GOAL_TARGET)*100).toFixed(1)}%)
+Errors: ${wrong.length}
+Longest correct streak: ${maxStreak}
+Session duration: ${fmtTime(duration)}
+Average response time: ${avg.toFixed(1)}s
+
+PERFORMANCE BY TOPIC
+${topicLines||"- No data"}
+
+ERRORS AND REVIEW POINTS
+${errorLines}
+
+REQUEST FOR CHATGPT
+Analyze this study report. Identify my error patterns, the concepts that are still unclear, and the contrasts I should reinforce. Then create a short review focused on my weak points and, if appropriate, generate a new set of Is / Is Not statements prioritizing exactly these gaps.
+
+Answer me in US English.`;
+
+  }
+
+  return `RELATÓRIO DE ESTUDO — É / NÃO É
+Tema: ${title}
+Data: ${new Date().toLocaleString('pt-BR')}
+Questões respondidas: ${total}/${deck.length}
+Resultado: ${correct}/${total} (${total?Math.round(correct/total*100):0}%)
+Meta acumulada: ${goalCorrect}/${GOAL_TARGET} acertos (${Math.min(100,(goalCorrect/GOAL_TARGET)*100).toFixed(1)}%)
+Erros: ${wrong.length}
+Maior sequência de acertos: ${maxStreak}
+Duração da sessão: ${fmtTime(duration)}
+Tempo médio por resposta: ${avg.toFixed(1)}s
+
+DESEMPENHO POR TEMA
+${topicLines||"- Sem dados"}
+
+ERROS E PONTOS PARA REVISÃO
+${errorLines}
+
+PEDIDO PARA O CHATGPT
+Analise este relatório de estudo. Identifique meus padrões de erro, os conceitos que ainda estão confusos e os contrastes que devo reforçar. Depois crie uma revisão curta focada nos meus pontos fracos e, se fizer sentido, gere um novo conjunto de afirmações É / Não É priorizando exatamente essas lacunas.
+
+Responda em português do Brasil.`;
+}
+
+function setReportLanguage(lang){
+  reportLanguage=lang;
+
+  const pt=$('reportLangPt');
+  const en=$('reportLangEn');
+  const area=$('finalReport');
+
+  if(pt){
+    pt.classList.toggle(
+      'active',
+      lang==='pt-BR'
+    );
+  }
+
+  if(en){
+    en.classList.toggle(
+      'active',
+      lang==='en-US'
+    );
+  }
+
+  if(area){
+    area.value=buildReport(lang);
+  }
+}
+
+function showSummary(){
+  progressBar.style.width='100%';
+
+  counter.textContent=
+    `${deck.length} / ${deck.length}`;
+
+  footer.style.visibility='hidden';
+
+  const pct=deck.length
+    ? Math.round(score/deck.length*100)
+    : 0;
+
+  const report=buildReport(reportLanguage);
+
+  stage.innerHTML=`
+    <section class="summary">
+
+      <p>SESSÃO CONCLUÍDA</p>
+      <p><b>META NVN:</b> ${goalCorrect}/${GOAL_TARGET} acertos · ${Math.min(100,(goalCorrect/GOAL_TARGET)*100).toFixed(1)}%</p>
+
+      <div class="score-big">
+        ${score}/${deck.length}
+      </div>
+
+      <h1>${pct}%</h1>
+
+      <p>
+        ${
+          pct>=90
+            ? 'Padrão muito bem consolidado.'
+            : pct>=75
+              ? 'Boa base. Revise as distinções erradas.'
+              : 'Repita focando nos contrastes que ainda não viraram reconhecimento.'
+        }
+      </p>
+
+      <div class="summary-actions">
+
+        <button
+          class="primary"
+          onclick="copyReport()"
+        >
+          COPIAR RELATÓRIO
+        </button>
+
+        <button
+          class="secondary"
+          onclick="restartSession()"
+        >
+          TREINAR NOVAMENTE
+        </button>
+
+        <button
+          class="secondary"
+          onclick="openImport()"
+        >
+          IMPORT
+        </button>
+
+      </div>
+
+      <div class="reportarea">
+
+        <div class="field-title">
+          Relatório pronto para colar no ChatGPT
+        </div>
+
+        <div class="language-picker">
+
+          <button
+            type="button"
+            id="reportLangPt"
+            class="lang-btn ${
+              reportLanguage==='pt-BR'
+                ? 'active'
+                : ''
+            }"
+            onclick="setReportLanguage('pt-BR')"
+          >
+            <span class="lang-flag">
+              🇧🇷
+            </span>
+
+            <span class="lang-code">
+              PT-BR
+            </span>
+          </button>
+
+          <button
+            type="button"
+            id="reportLangEn"
+            class="lang-btn ${
+              reportLanguage==='en-US'
+                ? 'active'
+                : ''
+            }"
+            onclick="setReportLanguage('en-US')"
+          >
+            <span class="lang-flag">
+              🇺🇸
+            </span>
+
+            <span class="lang-code">
+              EN-US
+            </span>
+          </button>
+
+        </div>
+
+        <textarea
+          id="finalReport"
+          readonly
+        >${escapeHtml(report)}</textarea>
+
+      </div>
+
+    </section>`;
+
+  localStorage.removeItem(
+    'studySwipeState'
+  );
+}
+function escapeHtml(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function showEmpty(){
+  footer.style.visibility='hidden';counter.textContent='0 / 0';progressBar.style.width='0';
+  stage.innerHTML=`<div class="empty"><h2>Nenhuma pergunta carregada</h2><p>Use IMPORT para colar um novo banco de perguntas.</p><button class="primary" onclick="openImport()">IMPORTAR PERGUNTAS</button></div>`;
+}
+function restartSession(){
+  idx=0;score=0;streak=0;maxStreak=0;results=[];sessionStart=Date.now();localStorage.removeItem('studySwipeState');location.reload();
+}
+function shuffleDeck(){
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+  idx=0;score=0;streak=0;maxStreak=0;results=[];sessionStart=Date.now();saveState();render();
+}
+function cleanQuestions(){
+  if(!confirm("Apagar o banco atual de perguntas? Você poderá importar outro tema em seguida."))return;
+  deck=[];title="ESTUDO";idx=0;score=0;streak=0;maxStreak=0;results=[];sessionStart=Date.now();
+  localStorage.removeItem('studySwipeBank');localStorage.removeItem('studySwipeState');render();
+}
+function validateQuestions(arr){
+  if(!Array.isArray(arr)||arr.length===0)throw new Error("Nenhuma pergunta encontrada.");
+  arr.forEach((q,i)=>{
+    if(typeof q.t!=="string"||!q.t.trim())throw new Error(`Questão ${i+1}: campo t inválido.`);
+    if(typeof q.a!=="boolean")throw new Error(`Questão ${i+1}: campo a precisa ser true ou false.`);
+    ["topic","e","p"].forEach(k=>{if(typeof q[k]!=="string"||!q[k].trim())throw new Error(`Questão ${i+1}: campo ${k} inválido.`)})
+
+    if(q.resources !== undefined){
+
+      if(
+        !Array.isArray(q.resources) ||
+        q.resources.length===0
+      ){
+        throw new Error(
+          `Questão ${i+1}: campo resources precisa ser um array não vazio.`
+        );
+      }
+
+      q.resources.forEach((r,j)=>{
+
+        if(
+          !r ||
+          typeof r.name!=="string" ||
+          !r.name.trim()
+        ){
+          throw new Error(
+            `Questão ${i+1}: resources[${j}].name inválido.`
+          );
+        }
+
+        if(
+          typeof r.strength!=="number" ||
+          r.strength < 1 ||
+          r.strength > 5
+        ){
+          throw new Error(
+            `Questão ${i+1}: resources[${j}].strength precisa estar entre 1 e 5.`
+          );
+        }
+      });
+    }
+  });
+}
+function doImport(){
+  try{
+    const raw=$('importText').value.trim();if(!raw)throw new Error("Cole o JSON primeiro.");
+    const parsed=JSON.parse(raw);const arr=Array.isArray(parsed)?parsed:parsed.questions;
+    validateQuestions(arr);
+    title=Array.isArray(parsed)?"ESTUDO":(parsed.title||"ESTUDO");
+    deck=arr;idx=0;score=0;streak=0;maxStreak=0;results=[];sessionStart=Date.now();
+    localStorage.setItem('studySwipeBank',JSON.stringify({title,questions:deck}));localStorage.removeItem('studySwipeState');
+    closeModal('importModal');location.reload();
+  }catch(e){alert("Não consegui importar:\n\n"+e.message)}
+}
+function openImport(){$('importModal').classList.add('show')}
+function closeModal(id){$(id).classList.remove('show')}
+function showToast(msg){toast.textContent=msg;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),1300)}
+
+function buildFeedbackCopyText(){
+  const parts=[];
+
+  const result=$('feedbackResult');
+  const question=$('feedbackQuestion');
+  const explain=$('feedbackExplain');
+  const pattern=$('feedbackPattern');
+
+  if(result && result.textContent.trim()){
+    parts.push(result.textContent.trim());
+  }
+
+  if(
+    question &&
+    question.classList.contains('show') &&
+    question.textContent.trim()
+  ){
+    parts.push(question.textContent.trim());
+  }
+
+  if(explain){
+
+    const fullExplanation=(
+      explain.dataset.fullText ||
+      explain.textContent ||
+      ''
+    ).trim();
+
+    if(fullExplanation){
+      parts.push(
+        'EXPLICAÇÃO: ' + fullExplanation
+      );
+    }
+  }
+
+  if(pattern && pattern.textContent.trim()){
+    const cleanPattern=pattern.textContent
+      .replace(/\s*·\s*leia a explicação\s*$/i,'')
+      .replace(/\s*·\s*pressione qualquer tecla para continuar\s*$/i,'')
+      .trim();
+
+    if(cleanPattern){
+      parts.push('PADRÃO: ' + cleanPattern);
+    }
+  }
+
+  return parts.join('\n\n');
+}
+
+async function copyText(txt){
+  try{await navigator.clipboard.writeText(txt);showToast("Copiado")}catch(e){
+    const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();showToast("Copiado")
+  }
+}
+window.setReportLanguage=setReportLanguage;
+window.copyReport=()=>copyText($('finalReport').value);
+window.restartSession=restartSession;window.openImport=openImport;
+
+
+
+const copyKnowledgeBtn=
+  $('copyKnowledgeBtn');
+
+if(copyKnowledgeBtn){
+
+  copyKnowledgeBtn.onclick=
+    copyKnowledgeExport;
+}
+
+
+const downloadKnowledgeBtn=
+  $('downloadKnowledgeBtn');
+
+if(downloadKnowledgeBtn){
+
+  downloadKnowledgeBtn.onclick=
+    downloadKnowledgeExport;
+}
+
+
+$('copyFeedbackBtn').onclick=(e)=>{
+  e.preventDefault();
+  e.stopPropagation();
+  copyText(buildFeedbackCopyText());
+};
+
+$('langPt').onclick=()=>setPromptLanguage('pt-BR');
+$('langEn').onclick=()=>setPromptLanguage('en-US');
+
+$('startBtn').onclick=startStudy;
+
+$('noBtn').onclick=()=>answer(false,'left');$('yesBtn').onclick=()=>answer(true,'right');
+$('resetBtn').onclick=()=>restartSession();$('shuffleBtn').onclick=()=>shuffleDeck();$('cleanBtn').onclick=cleanQuestions;$('importBtn').onclick=openImport;
+$('copyPromptBtn').onclick=()=>{
+  const topicValue = $('promptTopic').value.trim();
+
+  if(!topicValue){
+    $('promptTopic').focus();
+    showToast(
+      promptLanguage === 'en-US'
+        ? "Enter a topic first"
+        : "Digite o tema primeiro"
+    );
+    return;
+  }
+
+  const template =
+    promptLanguage === 'en-US'
+      ? PROMPT_TEMPLATE_EN
+      : PROMPT_TEMPLATE_PT;
+
+  const finalPrompt = template.replace(
+    "[COLOQUE O TEMA AQUI]",
+    topicValue
+  );
+
+  copyText(finalPrompt);
+};$('doImportBtn').onclick=doImport;
+$('loadExampleBtn').onclick=()=>{
+  $('importText').value=JSON.stringify({title:"Exemplo",questions:[
+    {t:"S3 stores objects.",a:true,topic:"Amazon S3",e:"Amazon S3 stores data as objects.",p:"S3 → objects",resources:[{name:"Amazon S3",strength:3}]},
+    {t:"EBS stores objects.",a:false,topic:"Amazon EBS",e:"Amazon EBS provides block storage rather than S3-style object storage.",p:"EBS → blocks",resources:[{name:"Amazon EBS",strength:2},{name:"Amazon S3",strength:3}]}
+  ]},null,2)
+};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+$('importModal').addEventListener('click',e=>{if(e.target===$('importModal'))closeModal('importModal')});
+document.addEventListener('keydown',e=>{
+
+  // START_SCREEN_KEYBOARD_GUARD
+  if(
+    $('startScreen') &&
+    $('startScreen').classList.contains('show')
+  ){
+
+    if(
+      e.key === 'Enter' ||
+      e.key === ' '
+    ){
+      e.preventDefault();
+      startStudy();
+    }
+
+    return;
+  }
+
+  if($('importModal').classList.contains('show')){
+    if(e.key==='Escape')closeModal('importModal');
+    return;
+  }
+
+  // Depois de responder, qualquer tecla fecha a explicação
+  // e carrega a próxima afirmação.
+  if(waitingNext){
+
+    // Permite copiar/selecionar o texto do feedback sem avançar.
+    if(e.ctrlKey || e.metaKey || e.altKey){
+      return;
+    }
+
+    const active=document.activeElement;
+
+    if(
+      active &&
+      (
+        active.tagName==='BUTTON' ||
+        active.tagName==='INPUT' ||
+        active.tagName==='TEXTAREA' ||
+        active.tagName==='SELECT' ||
+        active.isContentEditable
+      )
+    ){
+      return;
+    }
+
+    e.preventDefault();
+
+    if(
+      errorLockUntil &&
+      Date.now() < errorLockUntil
+    ){
+      return;
+    }
+
+    clearErrorCountdown();
+
+    waitingNext=false;
+    idx++;
+    saveState();
+    locked=false;
+    render();
+
+    return;
+  }
+
+  if(e.key==='ArrowLeft'){
+    e.preventDefault();
+    answer(false,'left');
+    return;
+  }
+
+  if(e.key==='ArrowRight'){
+    e.preventDefault();
+    answer(true,'right');
+    return;
+  }
+});
+
+let startX=0,currentX=0,drag=false;
+card.addEventListener('pointerdown',e=>{if(locked)return;drag=true;startX=e.clientX;currentX=startX;card.setPointerCapture(e.pointerId);card.classList.add('dragging')});
+card.addEventListener('pointermove',e=>{if(!drag||locked)return;currentX=e.clientX;const dx=currentX-startX;card.style.transform=`translate3d(${dx}px,0,0) rotate(${dx/28}deg)`;stampYes.style.opacity=Math.max(0,Math.min(1,dx/110));stampNo.style.opacity=Math.max(0,Math.min(1,-dx/110))});
+card.addEventListener('pointerup',e=>{if(!drag||locked)return;drag=false;card.classList.remove('dragging');const dx=currentX-startX;if(dx>110)answer(true,'right');else if(dx<-110)answer(false,'left');else{card.style.transform='translate3d(0,0,0) rotate(0deg)';stampYes.style.opacity=0;stampNo.style.opacity=0}});
+
+loadGoalProgress();loadResourceKnowledge();loadBank();restoreState();renderGoalProgress();renderKnowledgeRankings();render();showStartScreen();installHotStreakPatch();
+
+/* ==========================================================
+   FIRE BURST + HOT STREAK LOGIC
+   ========================================================== */
+
+let streakBurstTimer = null;
+
+function getMainCardForStreak(){
+  return document.querySelector('.card');
+}
+
+function getStreakBadgeForHotState(){
+  return document.getElementById('streak') ||
+         document.querySelector('.streak');
+}
+
+function applyHotStreakState(streakValue){
+
+  const n = Number(streakValue || 0);
+
+  const card = getMainCardForStreak();
+  const badge = getStreakBadgeForHotState();
+
+  if(card){
+    if(n >= 5){
+      card.classList.add('hot-streak');
+    }else{
+      card.classList.remove('hot-streak');
+    }
+  }
+
+  if(badge){
+    if(n >= 5){
+      badge.classList.add('hot-streak');
+    }else{
+      badge.classList.remove('hot-streak');
+    }
+  }
+}
+
+function showFireBurst(streakValue){
+
+  const burst = document.getElementById('streakBurst');
+  const emoji = document.getElementById('streakBurstEmoji');
+  const text = document.getElementById('streakBurstText');
+
+  if(!burst || !emoji || !text){
+    return;
+  }
+
+  const level = Math.max(1, Math.floor(Number(streakValue || 0) / 5));
+  const flames = '🔥'.repeat(Math.min(level + 1, 6));
+
+  emoji.textContent = flames;
+  text.textContent = `STREAK ${streakValue}`;
+
+  burst.classList.remove('show');
+  void burst.offsetWidth;
+  burst.classList.add('show');
+
+  burst.setAttribute('aria-hidden', 'false');
+
+  if(streakBurstTimer){
+    clearTimeout(streakBurstTimer);
+  }
+
+  streakBurstTimer = setTimeout(() => {
+    burst.classList.remove('show');
+    burst.setAttribute('aria-hidden', 'true');
+  }, 1300);
+}
+
+function installHotStreakPatch(){
+
+  if(window.__hotStreakPatchInstalled){
+    return;
+  }
+
+  window.__hotStreakPatchInstalled = true;
+
+  const originalAnswer = window.answer;
+
+  if(typeof originalAnswer !== 'function'){
+    console.warn('HOT STREAK: função answer() não encontrada.');
+    return;
+  }
+
+  window.answer = function(...args){
+
+    const beforeStreak = Number(window.streak || 0);
+    const result = originalAnswer.apply(this, args);
+    const afterStreak = Number(window.streak || 0);
+
+    applyHotStreakState(afterStreak);
+
+    if(
+      afterStreak > beforeStreak &&
+      afterStreak >= 5 &&
+      afterStreak % 5 === 0
+    ){
+      showFireBurst(afterStreak);
+    }
+
+    return result;
+  };
+
+  applyHotStreakState(Number(window.streak || 0));
+}
+
+
+</script>
+
+<div class="streak-burst" id="streakBurst" aria-hidden="true">
+  <div class="streak-burst-inner">
+    <div class="streak-burst-emoji" id="streakBurstEmoji">🔥</div>
+    <div class="streak-burst-text" id="streakBurstText">STREAK 5</div>
+  </div>
+</div>
+
+
+<div
+  class="streak-energy"
+  id="streakEnergy"
+  aria-hidden="true"
+>
+
+  <div class="streak-energy-ring"></div>
+
+  <div class="streak-energy-ring ring2"></div>
+
+  <div class="streak-energy-box">
+
+    <div
+      class="streak-energy-number"
+      id="streakEnergyNumber"
+    >
+      5
+    </div>
+
+    <div class="streak-energy-label">
+      STREAK
+    </div>
+
+  </div>
+
+</div>
+
+</body>
+</html>
